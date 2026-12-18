@@ -267,10 +267,11 @@ def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, fl
     return out
 
 # --- النشر التلقائي المنظّم -------------------------------------------------
-MAX_POSTS_PER_DAY = 6      # حد أقصى ٦ بوستات في اليوم
-LEAD_HOURS = 6             # ينشر بس للمباريات اللي جاية خلال ٦ ساعات
-QUIET_START_HOUR = 0       # ممنوع النشر من ١٢ بالليل
-QUIET_END_HOUR = 7         # لحد ٧ الصبح بتوقيت القاهرة
+# سياسة المستخدم: كارت لكل ماتش النهاردة (كورة + تنس)، مرتبين بوقت البداية،
+# من غير حد يومي ومن غير نافذة ٦ ساعات. اللي بياناته مش كافية يتخطى،
+# ومفيش نشر مكرر لنفس الماتش.
+QUIET_START_HOUR = 24      # 24 = ساعات الهدوء متقفلة (النشر شغال ٢٤ ساعة)
+QUIET_END_HOUR = 24
 
 
 def posts_today() -> int:
@@ -294,13 +295,26 @@ def posts_today() -> int:
     return n
 
 
+def _has_enough_data(pred: Dict[str, Any]) -> bool:
+    """هل فيه أرقام حقيقية تكفي لكارت؟ (ممنوع رقم وهمي)"""
+    try:
+        if (pred.get("pick_confidence") or 0) <= 0:
+            return False
+        if str(pred.get("sport") or "") == "tennis":
+            return pred.get("p_home") is not None and pred.get("p_away") is not None
+        return pred.get("p_home") is not None and pred.get("p_draw") is not None and pred.get("p_away") is not None
+    except Exception:
+        return False
+
+
 def next_due() -> Optional[Dict[str, Any]]:
-    """أقرب مباراة مستحقة النشر: لسه ما بدأتش، خلال ٦ ساعات، ومتنشرتش قبل كده."""
+    """أقرب ماتش النهاردة لسه ما بدأش ومتنشرش، وبياناته كافية — بترتيب وقت البداية."""
     now = datetime.now(timezone.utc)
-    horizon = now + timedelta(hours=LEAD_HOURS)
+    today = datetime.now(config.TZ).strftime("%Y-%m-%d")
     best = None
-    for pred in store.predictions_by_status(None, limit=400):
-        if (pred.get("status") or "") == "published":
+    best_kick = None
+    for pred in store.predictions_by_status(None, limit=2000):
+        if (pred.get("status") or "") in ("published", "skipped"):
             continue
         try:
             kickoff = datetime.fromisoformat(str(pred.get("kickoff")).replace("Z", "+00:00"))
@@ -308,21 +322,24 @@ def next_due() -> Optional[Dict[str, Any]]:
             continue
         if kickoff.tzinfo is None:
             kickoff = kickoff.replace(tzinfo=timezone.utc)
-        if not (now < kickoff <= horizon):
+        if kickoff <= now:
+            continue
+        if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
+            continue
+        if not _has_enough_data(pred):
             continue
         try:
             if store.is_published(pred["fixture_id"]):
                 continue
         except Exception:
             pass
-        conf = pred.get("pick_confidence") or 0
-        if best is None or conf > (best.get("pick_confidence") or 0):
-            best = pred
+        if best_kick is None or kickoff < best_kick:
+            best, best_kick = pred, kickoff
     return best
 
 
 def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
-    """دورة نشر تلقائي واحدة: تحترم الحد اليومي وساعات الهدوء وعدم التكرار."""
+    """دورة نشر تلقائي واحدة: كل ماتشات النهاردة بالترتيب، بدون تكرار."""
     if store.get_setting("auto_publish_enabled", "0") != "1":
         return {"ok": True, "skipped": "النشر التلقائي مقفول"}
     if store.get_setting("publish_enabled", "0") != "1":
@@ -331,12 +348,9 @@ def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
     if QUIET_START_HOUR <= now.hour < QUIET_END_HOUR:
         return {"ok": True, "skipped": "ساعات هدوء", "hour": now.hour}
     sent_today = posts_today()
-    if sent_today >= MAX_POSTS_PER_DAY:
-        return {"ok": True, "skipped": "وصلنا الحد اليومي", "sent_today": sent_today}
     pred = next_due()
     if not pred:
-        return {"ok": True, "skipped": "مفيش مباراة مستحقة", "sent_today": sent_today}
+        return {"ok": True, "skipped": "مفيش ماتش مستحق النشر", "sent_today": sent_today}
     res = publish(pred["id"], chat_id=chat_id)
     store.log("info", f"نشر تلقائي #{pred['id']} ({pred.get('home_name')} × {pred.get('away_name')}): {res}", "publisher")
     return {"ok": bool(res.get("ok")), "published": pred["id"], "match": f"{pred.get('home_name')} × {pred.get('away_name')}", "message_id": res.get("message_id"), "sent_today": sent_today + 1}
-

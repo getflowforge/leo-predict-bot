@@ -747,27 +747,9 @@ def build_application() -> Application:
     if not config.BOT_TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN غير مضبوط")
     app = Application.builder().token(config.BOT_TOKEN).build()
+    # سياسة المستخدم: البوت ميردش على أي حد — لا في الشات الخاص ولا في الجروب.
+    # الوظيفة الوحيدة: النشر التلقائي لكروت التوقعات. مفيش أي أوامر أو ردود.
     app.add_handler(MessageHandler(filters.ALL, log_update), group=-1)
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("help", help_cmd))
-    app.add_handler(CommandHandler("today", today))
-    app.add_handler(CommandHandler("football", football))
-    app.add_handler(CommandHandler("tennis", tennis))
-    app.add_handler(CommandHandler("analyze", analyze))
-    app.add_handler(CommandHandler("status", status))
-    app.add_handler(CommandHandler("backtest", backtest))
-    app.add_handler(MessageHandler(filters.PHOTO | filters.Document.IMAGE, save_logo), group=-2)
-    app.add_handler(CommandHandler("settings", settings_cmd))
-    app.add_handler(CallbackQueryHandler(settings_callback, pattern=r"^set:"))
-    app.add_handler(CommandHandler("generate", admin_generate))
-    app.add_handler(CommandHandler("publish", admin_publish))
-    app.add_handler(CommandHandler("pause", admin_pause))
-    app.add_handler(CommandHandler("resume", admin_resume))
-    app.add_handler(CommandHandler("queue", admin_queue))
-    app.add_handler(CommandHandler("approve", admin_approve))
-    app.add_handler(CommandHandler("promo", admin_promo))
-    app.add_handler(CallbackQueryHandler(league_callback, pattern=r"^lg:"))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, menu))
     app.add_error_handler(error_handler)
     return app
 
