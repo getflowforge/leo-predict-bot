@@ -108,3 +108,24 @@ def mark_published(fixture_id: str) -> bool:
     data["fixtures"] = sorted(fixtures)[-500:]
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
     return write_json(PUBLISHED_PATH, data, "published log")
+
+
+def put_binary(path: str, data: bytes, message: str = "upload") -> bool:
+    """يرفع ملف ثنائي للريبو (زي اللوجو)."""
+    if not TOKEN:
+        return False
+    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
+    sha = None
+    try:
+        r = requests.get(url, headers=_headers(), timeout=20)
+        if r.status_code == 200:
+            sha = r.json().get("sha")
+    except Exception:
+        pass
+    body = {"message": message, "content": base64.b64encode(data).decode(), "branch": "main"}
+    if sha:
+        body["sha"] = sha
+    try:
+        return requests.put(url, headers=_headers(), json=body, timeout=60).status_code in (200, 201)
+    except Exception:
+        return False

@@ -550,6 +550,39 @@ def accuracy_text() -> str:
     return "\n".join(lines)
 
 
+async def save_logo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """أي صورة/ملف صورة يتبعت للبوت = لوجو LEO PREDICT → assets/logo.png في الريبو."""
+    msg = update.message
+    if not msg:
+        return
+    file_id = None
+    if msg.photo:
+        file_id = msg.photo[-1].file_id
+    elif msg.document and (msg.document.mime_type or "").startswith("image/"):
+        file_id = msg.document.file_id
+    if not file_id:
+        return
+    try:
+        tg_file = await context.bot.get_file(file_id)
+        data = bytes(await tg_file.download_as_bytearray())
+        os.makedirs(os.path.join(config.BASE_DIR, "assets"), exist_ok=True)
+        with open(os.path.join(config.BASE_DIR, "assets", "logo.png"), "wb") as fh:
+            fh.write(data)
+        from services import repo_state
+
+        ok = repo_state.put_binary("assets/logo.png", data, "assets: logo from user")
+        from cards import render as cards_render
+
+        cards_render._LOGO_CACHE["img"] = None  # نعيد تحميل اللوجو
+        await msg.reply_text(
+            ("✅ اللوجو اتسجل في الريبو — الكروت الجاية هتطلع بيه في الهيدر." if ok else
+             "✅ اللوجو اتحفظ محليًا، لكن الرفع للريبو فشل."),
+        )
+    except Exception as exc:
+        store.log("error", f"حفظ اللوجو فشل: {exc}", "bot")
+        await msg.reply_text("تعذّر حفظ الصورة، جرّب تبعتها كملف.")
+
+
 async def settings_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     state = _settings_state()
     await update.message.reply_text(settings_text(state), parse_mode=ParseMode.HTML, reply_markup=settings_panel(state))
@@ -723,6 +756,7 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("analyze", analyze))
     app.add_handler(CommandHandler("status", status))
     app.add_handler(CommandHandler("backtest", backtest))
+    app.add_handler(MessageHandler(filters.PHOTO | filters.Document.IMAGE, save_logo), group=-2)
     app.add_handler(CommandHandler("settings", settings_cmd))
     app.add_handler(CallbackQueryHandler(settings_callback, pattern=r"^set:"))
     app.add_handler(CommandHandler("generate", admin_generate))
