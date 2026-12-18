@@ -242,10 +242,9 @@ def render_football_card(
     d.rectangle([36, 36, W - 36, H - 36], outline=(60, 50, 20), width=1)
 
     # الهيدر
-    if not _draw_header(img, 34, 130):
-        draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
     d = ImageDraw.Draw(img)
-    draw_text(d, (W // 2, 196), ar("تحليل احتمالي بالأرقام"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+    draw_text(d, (W // 2, 172), ar("تحليل احتمالي بالأرقام"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
     d.line([(W // 2 - 90, 214), (W // 2 + 90, 214)], fill=GOLD_DARK, width=2)
 
     # بيل الدوري
@@ -343,10 +342,9 @@ def render_tennis_card(
         d.line([(0, y), (W, y)], fill=(12, 12, 14))
     d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
 
-    if not _draw_header(img, 34, 130):
-        draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
     d = ImageDraw.Draw(img)
-    draw_text(d, (W // 2, 196), ar("تحليل تنس — إيلو"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+    draw_text(d, (W // 2, 172), ar("تحليل تنس — إيلو"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
 
     pill = ar(f"{tournament} · {surface}")
     pf = _fit_font(pill, "Tajawal-Medium.ttf", 32, 20, 760)
