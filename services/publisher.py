@@ -13,7 +13,7 @@ import requests
 
 import config
 from cards.render import render_football_card, render_tennis_card
-from services import logos
+from services import leagues, logos
 from data import store
 
 API = "https://api.telegram.org/bot{token}/{method}"
@@ -344,6 +344,9 @@ def next_due() -> Optional[Dict[str, Any]]:
         if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
             continue
         if not _has_enough_data(pred):
+            continue
+        # فلتر المستخدم: الماتشات المهمة بس هي اللي تتنشر تلقائي
+        if not leagues.is_major(pred.get("league_name"), pred.get("league_id")):
             continue
         if not has_badges(pred):
             continue

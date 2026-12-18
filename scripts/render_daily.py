@@ -16,20 +16,12 @@ import config  # noqa: E402
 from cards.render import render_daily_card, render_football_card  # noqa: E402
 from services import logos, promo, publisher  # noqa: E402
 
-MAJOR_LEAGUES = {
-    "serie a", "الدوري الإيطالي", "la liga", "laliga", "primera division", "الدوري الإسباني",
-    "premier league (england)", "الدوري الإنجليزي", "premier league england",
-    "bundesliga", "الدوري الألماني", "ligue 1", "الدوري الفرنسي",
-    "egyptian premier league", "الدوري المصري", "الدوري المصري الممتاز",
-    "uefa champions league", "champions league", "دوري أبطال أوروبا",
-    "uefa europa league", "europa league", "الدوري الأوروبي",
-    "egypt cup", "كأس مصر", "fa cup", "copa del rey", "coppa italia", "dfb pokal",
-    "coupe de france", "uefa conference league",
-    "atp", "wta", "grand slam", "australian open", "roland garros", "wimbledon", "us open",
-}
-# أسماء دوريات كبيرة لازم تتطابق بالكامل (أسماء زي "Premier League" بتتكرر لدول تانية)
-MAJOR_EXACT = {"serie a", "bundesliga", "la liga", "ligue 1", "الدوري الإيطالي",
-               "egyptian premier league", "الدوري المصري"}
+from services import leagues as leagues_mod  # noqa: E402
+
+
+def _is_major(league: str) -> bool:
+    return leagues_mod.is_major(league)
+
 
 AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
              7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
