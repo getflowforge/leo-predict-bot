@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 */3 * * *"
 concurrency:
   group: leo-bot
   cancel-in-progress: false
