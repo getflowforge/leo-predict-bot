@@ -83,25 +83,26 @@ def main() -> int:
     # تجميع بدوري كل دوري: الدوريات مرتبة بأول وقت بداية، وجوه كل دوري بوقت البداية
     order = {}
     for idx, p in enumerate(preds):
-        lg = p.get("league_name") or ""
+        lg = (p.get("league_name") or "").strip()
         order.setdefault(lg, str(p.get("kickoff")))
-    preds.sort(key=lambda p: (order.get(p.get("league_name") or "", ""), str(p.get("kickoff"))))
+    preds.sort(key=lambda p: (order.get((p.get("league_name") or "").strip(), ""),
+                              (p.get("league_name") or "").strip(), str(p.get("kickoff"))))
     rows, skipped, usable = [], 0, []
     for p in preds:
         hb = logos.football_logo(p.get("home_id"))
         ab = logos.football_logo(p.get("away_id"))
         if not (hb and ab):
             skipped += 1
-            continue
         probs = {"home": p.get("p_home") or 0, "draw": p.get("p_draw") or 0, "away": p.get("p_away") or 0}
         fav_name, fav_prob = max(
             [(p.get("home_name"), probs["home"]), ("تعادل", probs["draw"]), (p.get("away_name"), probs["away"])],
             key=lambda x: x[1],
         )
-        if not rows or rows[-1].get("league") != (p.get("league_name") or ""):
-            rows.append({"type": "header", "text": p.get("league_name") or "", "league": p.get("league_name") or ""})
+        lg_name = (p.get("league_name") or "").strip()
+        if not rows or rows[-1].get("league") != lg_name:
+            rows.append({"type": "header", "text": lg_name, "league": lg_name})
         rows.append({
-            "league": p.get("league_name") or "",
+            "league": lg_name,
             "home_name": p.get("home_name"), "away_name": p.get("away_name"),
             "home_badge": hb, "away_badge": ab,
             "time_text": _time_text(p.get("kickoff")),

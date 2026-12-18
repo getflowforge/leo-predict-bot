@@ -489,16 +489,20 @@ def render_daily_card(
     match_count: Optional[int] = None,
 ) -> bytes:
     """كارت جامع طولي: صف لكل ماتش — الشعارين، الوقت، ونسبة الفريق الأرجح."""
-    img = Image.new("RGB", (DAILY_W, DAILY_H), BG)
-    glow = Image.new("RGB", (DAILY_W, DAILY_H), (0, 0, 0))
+    n_headers = len([r for r in rows if r.get("type") == "header"])
+    n_matches = len(rows) - n_headers
+    need = 348 + n_headers * 78 + n_matches * 96 + 300
+    card_h = max(DAILY_H, need)
+    img = Image.new("RGB", (DAILY_W, card_h), BG)
+    glow = Image.new("RGB", (DAILY_W, card_h), (0, 0, 0))
     ImageDraw.Draw(glow).ellipse([DAILY_W // 2 - 560, -340, DAILY_W // 2 + 560, 460], fill=(40, 32, 10))
     glow = glow.filter(ImageFilter.GaussianBlur(150))
     img = Image.blend(img, Image.blend(img, glow, 0.55), 0.9)
     d = ImageDraw.Draw(img)
-    for y in range(0, DAILY_H, 6):
+    for y in range(0, card_h, 6):
         d.line([(0, y), (DAILY_W, y)], fill=(12, 12, 14))
-    d.rectangle([26, 26, DAILY_W - 26, DAILY_H - 26], outline=GOLD_DARK, width=2)
-    d.rectangle([36, 36, DAILY_W - 36, DAILY_H - 36], outline=(60, 50, 20), width=1)
+    d.rectangle([26, 26, DAILY_W - 26, card_h - 26], outline=GOLD_DARK, width=2)
+    d.rectangle([36, 36, DAILY_W - 36, card_h - 36], outline=(60, 50, 20), width=1)
     _corner_logo(img)
     d = ImageDraw.Draw(img)
 
@@ -512,10 +516,10 @@ def render_daily_card(
     draw_text(d, (DAILY_W // 2, 282), head, _fit_font(head, "Tajawal-Bold.ttf", 34, 24, 760), TEXT, anchor="ma")
 
     top = 348
-    bottom_limit = DAILY_H - 250
+    bottom_limit = card_h - 250
     avail = bottom_limit - top
     n = max(len(rows), 1)
-    row_h = max(78, min(150, avail // n))
+    row_h = max(76, min(150, avail // n))
     start_y = top + (30 if n <= 8 else max(0, (avail - row_h * n) // 2))
     for i, r in enumerate(rows):
         y = start_y + i * row_h
@@ -529,33 +533,37 @@ def render_daily_card(
             _rounded_rect(d, [56, y + 4, DAILY_W - 56, y + row_h - 6], 16, fill=(15, 15, 18))
         cy = y + row_h // 2
         badge_size = min(58, row_h - 26)
-        _badge(img, r.get("home_badge"), (96, cy), badge_size, r.get("home_name") or "")
-        _badge(img, r.get("away_badge"), (DAILY_W - 96, cy), badge_size, r.get("away_name") or "")
+        if r.get("home_badge"):
+            _badge(img, r.get("home_badge"), (96, cy), badge_size, r.get("home_name") or "")
+        if r.get("away_badge"):
+            _badge(img, r.get("away_badge"), (DAILY_W - 96, cy), badge_size, r.get("away_name") or "")
         d = ImageDraw.Draw(img)
         hf = _fit_font(ar(r.get("home_name") or ""), "Tajawal-Bold.ttf", 32, 18, 300)
         af2 = _fit_font(ar(r.get("away_name") or ""), "Tajawal-Bold.ttf", 32, 18, 300)
-        draw_text(d, (138, cy), ar(r.get("home_name") or ""), hf, TEXT, anchor="lm")
-        draw_text(d, (DAILY_W - 138, cy), ar(r.get("away_name") or ""), af2, TEXT, anchor="rm")
+        hx = 138 if r.get("home_badge") else 84
+        ax = DAILY_W - (138 if r.get("away_badge") else 84)
+        draw_text(d, (hx, cy), ar(r.get("home_name") or ""), hf, TEXT, anchor="lm")
+        draw_text(d, (ax, cy), ar(r.get("away_name") or ""), af2, TEXT, anchor="rm")
         tf = _font("Tajawal-Medium.ttf", 26)
-        draw_text(d, (DAILY_W // 2, cy - (16 if row_h >= 100 else 0)), r.get("time_text") or "", tf, MUTED, anchor="mm")
+        draw_text(d, (DAILY_W // 2, cy - 22), r.get("time_text") or "", tf, MUTED, anchor="mm")
         fav = r.get("favorite_name") or ""
         prob = r.get("favorite_prob")
         if fav and prob is not None:
             ptxt = f"{prob * 100:.0f}% {fav}"
             pf = _fit_font(ar(ptxt), "Tajawal-Bold.ttf", 26, 16, 300)
-            draw_gold_text(img, (DAILY_W // 2, cy + (18 if row_h >= 100 else 0)), ar(ptxt), pf, anchor="mm")
+            draw_gold_text(img, (DAILY_W // 2, cy + 20), ar(ptxt), pf, anchor="mm")
             d = ImageDraw.Draw(img)
 
-    fy = DAILY_H - 214
+    fy = card_h - 214
     if skipped_count:
-        note = ar(f"ماتشات من غير شعارات كاملة اتشالت ({skipped_count})")
+        note = ar(f"{skipped_count} ماتش بدون شعارات — الشعارات هتترجع بعد تحديث بيانات الفرق")
         draw_text(d, (DAILY_W // 2, fy), note, _fit_font(note, "Tajawal-Regular.ttf", 26, 18, 760), MUTED, anchor="ma")
         fy += 44
     if promo_text:
         pf2 = _fit_font(ar(promo_text), "Tajawal-ExtraBold.ttf", 34, 22, 900)
         draw_gold_text(img, (DAILY_W // 2, fy), ar(promo_text), pf2, anchor="ma")
         d = ImageDraw.Draw(img)
-    draw_text(d, (DAILY_W // 2, DAILY_H - 96), "LEO PREDICT", _font("Tajawal-Bold.ttf", 26), GOLD_DARK, anchor="ma")
+    draw_text(d, (DAILY_W // 2, card_h - 96), "LEO PREDICT", _font("Tajawal-Bold.ttf", 26), GOLD_DARK, anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
