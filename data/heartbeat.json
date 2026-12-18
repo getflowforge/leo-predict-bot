@@ -1,9 +1,9 @@
 {
- "ts": "2026-12-18T08:29:59.432403+00:00",
+ "ts": "2026-12-18T08:31:02.756246+00:00",
  "started_at": "2026-12-18T07:32:41.561952+00:00",
- "uptime_minutes": 57.3,
- "updates_received": 1,
- "last_update_at": "2026-12-18T08:23:03.314442+00:00",
+ "uptime_minutes": 58.4,
+ "updates_received": 2,
+ "last_update_at": "2026-12-18T08:30:48.721593+00:00",
  "last_update_text": "",
  "last_error": "NetworkError: httpx.ReadError: ",
  "fixtures": {
