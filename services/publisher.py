@@ -58,27 +58,41 @@ def _pick_label(pick: str, home: str, away: str) -> str:
 
 
 def caption_for(pred: Dict[str, Any]) -> str:
+    """قالب الكابشن المعتمد من المستخدم — نفس الترتيب حرفيًا لكل كارت."""
+    home = pred.get("home_name") or ""
+    away = pred.get("away_name") or ""
+    is_tennis = str(pred.get("sport") or "") == "tennis"
     lines = [
         f"👑 LEO PREDICT — {pred.get('league_name') or 'تحليل'}",
-        f"{pred.get('home_name')} × {pred.get('away_name')}",
+        f"{home} × {away}",
         "",
-        f"فوز صاحب الأرض: {_fmt_pct(pred.get('p_home'))}",
-        f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
-        f"فوز الضيف: {_fmt_pct(pred.get('p_away'))}",
-        "",
-        f"التوقع: {_pick_label(pred.get('pick',''), pred.get('home_name',''), pred.get('away_name',''))} "
-        f"({_fmt_pct(pred.get('pick_confidence'))})",
-        f"الأهداف المتوقعة: {pred.get('lambda_home', 0):.2f} — {pred.get('lambda_away', 0):.2f}",
-        "",
-        "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
     ]
+    if is_tennis:
+        lines += [
+            f"فوز {home}: {_fmt_pct(pred.get('p_home'))}",
+            f"فوز {away}: {_fmt_pct(pred.get('p_away'))}",
+            "",
+            f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
+        ]
+        elo_a, elo_b = _tennis_elos(home, away)
+        if elo_a or elo_b:
+            lines.append(f"تصنيف إيلو: {elo_a:.0f} — {elo_b:.0f}" if (elo_a and elo_b) else f"تصنيف إيلو: {elo_a or elo_b:.0f}")
+    else:
+        lines += [
+            f"فوز صاحب الأرض: {_fmt_pct(pred.get('p_home'))}",
+            f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
+            f"فوز الضيف: {_fmt_pct(pred.get('p_away'))}",
+            "",
+            f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
+            f"الأهداف المتوقعة: {pred.get('lambda_home') or 0:.2f} — {pred.get('lambda_away') or 0:.2f}",
+        ]
+    lines += ["", "تحليل احتمالي — مش نصيحة مالية ولا مراهنات."]
     try:
         from services import promo
 
         line = promo.short_line()
         if line:
-            lines.append("")
-            lines.append(line)
+            lines += ["", line]
     except Exception:
         pass
     return "\n".join(lines)
