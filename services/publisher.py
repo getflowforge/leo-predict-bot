@@ -41,7 +41,7 @@ def _kickoff_text(iso: Optional[str]) -> str:
         return ""
     try:
         dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
-        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {dt.strftime('%H:%M')} القاهرة"
+        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {dt.strftime('%H:%M')}"
     except Exception:
         return iso[:16].replace("T", " ")
 
