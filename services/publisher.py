@@ -171,6 +171,10 @@ def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
     if not target:
         return {"ok": False, "error": "مفيش قناة نشر متظبطة (TELEGRAM_CHANNEL_ID)"}
 
+    if not has_badges(pred):
+        store.set_prediction_status(pred_id, "skipped")
+        return {"ok": False, "error": "شعار فريق ناقص — الكارت مش هينشر"}
+
     if store.is_published(pred.get("fixture_id") or ""):
         store.set_prediction_status(pred_id, "published")
         return {"ok": False, "error": "already published (database)", "already_published": True}
@@ -268,10 +272,12 @@ def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, fl
 
 # --- النشر التلقائي المنظّم -------------------------------------------------
 # سياسة المستخدم: كارت لكل ماتش النهاردة (كورة + تنس)، مرتبين بوقت البداية،
-# من غير حد يومي ومن غير نافذة ٦ ساعات. اللي بياناته مش كافية يتخطى،
-# ومفيش نشر مكرر لنفس الماتش.
+# كل كارت قبل بداية الماتش بساعتين، من غير حد يومي، ومن غير دفعة كبيرة واحدة.
+# اللي بياناته مش كافية أو شعاره ناقص يتخطى، ومفيش نشر مكرر لنفس الماتش.
 QUIET_START_HOUR = 24      # 24 = ساعات الهدوء متقفلة (النشر شغال ٢٤ ساعة)
 QUIET_END_HOUR = 24
+PUBLISH_LEAD_HOURS = 2     # ينشر الكارت قبل بداية الماتش بساعتين
+MAX_PER_CYCLE = 3          # أقصى عدد كروت في الدورة الواحدة (منع الدفعة الكبيرة)
 
 
 def posts_today() -> int:
@@ -307,9 +313,20 @@ def _has_enough_data(pred: Dict[str, Any]) -> bool:
         return False
 
 
+def has_badges(pred: Dict[str, Any]) -> bool:
+    """لازم شعار الفريقين موجود (مفيش كارت ناقص شعار)."""
+    if str(pred.get("sport") or "") != "football":
+        return True
+    try:
+        return bool(logos.football_logo(pred.get("home_id"))) and bool(logos.football_logo(pred.get("away_id")))
+    except Exception:
+        return False
+
+
 def next_due() -> Optional[Dict[str, Any]]:
-    """أقرب ماتش النهاردة لسه ما بدأش ومتنشرش، وبياناته كافية — بترتيب وقت البداية."""
+    """أقرب ماتش النهاردة مستحق النشر (قبل بدايته بساعتين) وشعاراته كاملة."""
     now = datetime.now(timezone.utc)
+    horizon = now + timedelta(hours=PUBLISH_LEAD_HOURS)
     today = datetime.now(config.TZ).strftime("%Y-%m-%d")
     best = None
     best_kick = None
@@ -322,11 +339,13 @@ def next_due() -> Optional[Dict[str, Any]]:
             continue
         if kickoff.tzinfo is None:
             kickoff = kickoff.replace(tzinfo=timezone.utc)
-        if kickoff <= now:
+        if not (now < kickoff <= horizon):
             continue
         if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
             continue
         if not _has_enough_data(pred):
+            continue
+        if not has_badges(pred):
             continue
         try:
             if store.is_published(pred["fixture_id"]):
@@ -348,9 +367,18 @@ def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
     if QUIET_START_HOUR <= now.hour < QUIET_END_HOUR:
         return {"ok": True, "skipped": "ساعات هدوء", "hour": now.hour}
     sent_today = posts_today()
-    pred = next_due()
-    if not pred:
+    sent_now = 0
+    last = None
+    for _ in range(MAX_PER_CYCLE):
+        pred = next_due()
+        if not pred:
+            break
+        res = publish(pred["id"], chat_id=chat_id)
+        store.log("info", f"نشر تلقائي #{pred['id']} ({pred.get('home_name')} × {pred.get('away_name')}): {res}", "publisher")
+        if not res.get("ok"):
+            break
+        sent_now += 1
+        last = {"id": pred["id"], "match": f"{pred.get('home_name')} × {pred.get('away_name')}", "message_id": res.get("message_id")}
+    if not sent_now:
         return {"ok": True, "skipped": "مفيش ماتش مستحق النشر", "sent_today": sent_today}
-    res = publish(pred["id"], chat_id=chat_id)
-    store.log("info", f"نشر تلقائي #{pred['id']} ({pred.get('home_name')} × {pred.get('away_name')}): {res}", "publisher")
-    return {"ok": bool(res.get("ok")), "published": pred["id"], "match": f"{pred.get('home_name')} × {pred.get('away_name')}", "message_id": res.get("message_id"), "sent_today": sent_today + 1}
+    return {"ok": True, "sent_now": sent_now, "last": last, "sent_today": sent_today + sent_now}
