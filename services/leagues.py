@@ -66,3 +66,55 @@ def is_major(league_name: Optional[str], league_id: Optional[int] = None) -> boo
     if name in MAJOR_NAMES:
         return True
     return any(k in name for k in MAJOR_SUBSTRINGS)
+
+
+# فرق كبيرة/معروفة: أي ماتش فيها فريق منها يعتبر مهم حتى لو الدوري صغير
+BIG_TEAMS = {
+    # مصر
+    "al ahly", "ahly", "الأهلي", "الاهلي", "zamalek", "الزمالك", "pyramids", "بيراميدز",
+    "al ittihad alexandria", "الاتحاد السكندري", "ismaily", "الإسماعيلي", "الاسماعيلي",
+    "masry", "المصري", "ceramica cleopatra", "سيراميكا كليوباترا", "future fc", "modern future",
+    # إنجلترا
+    "manchester united", "manchester city", "liverpool", "arsenal", "chelsea", "tottenham",
+    "newcastle", "aston villa", "everton", "west ham",
+    # إسبانيا
+    "real madrid", "barcelona", "atletico madrid", "atlético madrid", "sevilla", "valencia",
+    "real betis", "athletic bilbao", "villarreal", "real sociedad",
+    # إيطاليا
+    "fiorentina", "bologna", "torino",
+    # ألمانيا
+    "bayern münchen", "bayern munich", "bayern", "borussia dortmund", "dortmund",
+    "rb leipzig", "bayer leverkusen", "leverkusen", "eintracht frankfurt", "stuttgart",
+    # فرنسا
+    # أسماء كاملة غير ملتبسة (تجنّب "Al Ittihad"/"Inter"/"Milan" لأنها بتتكرر بين دول)
+    "inter milan", "internazionale", "ac milan", "paris saint-germain", "psg",
+    "sporting cp", "al ittihad jeddah", "al ahli jeddah", "al hilal riyadh", "al nassr riyadh",
+    "inter miami", "boca juniors",
+    # أوروبا/عالم
+    "galatasaray", "fenerbahce", "beşiktaş", "besiktas", "zenit", "shakhtar",
+    "river plate", "flamengo", "palmeiras", "santos", "club america", "monterrey",
+}
+
+# مطابقة مرنة لأسماء الفرق (بعد trim و lower) — بندوّر على تطابق كامل أو احتواء الاسم الكبير
+def _norm(text: str) -> str:
+    return " ".join((text or "").strip().lower().replace("’", "'").split())
+
+
+def is_big_team(name: Optional[str]) -> bool:
+    n = _norm(name)
+    if not n:
+        return False
+    if n in BIG_TEAMS:
+        return True
+    for team in BIG_TEAMS:
+        if len(team) >= 5 and team in n:
+            return True
+    return False
+
+
+def is_important(league_name: Optional[str], home_name: Optional[str], away_name: Optional[str],
+                 league_id: Optional[int] = None) -> bool:
+    """الماتش مهم لو: الدوري/البطولة مهمة، أو فيه فريق كبير. غير كده ميتنشرش تلقائي."""
+    if is_major(league_name, league_id):
+        return True
+    return is_big_team(home_name) or is_big_team(away_name)

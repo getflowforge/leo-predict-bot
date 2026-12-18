@@ -346,7 +346,7 @@ def next_due() -> Optional[Dict[str, Any]]:
         if not _has_enough_data(pred):
             continue
         # فلتر المستخدم: الماتشات المهمة بس هي اللي تتنشر تلقائي
-        if not leagues.is_major(pred.get("league_name"), pred.get("league_id")):
+        if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
             continue
         if not has_badges(pred):
             continue

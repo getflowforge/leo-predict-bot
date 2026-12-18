@@ -19,19 +19,12 @@ from services import logos, promo, publisher  # noqa: E402
 from services import leagues as leagues_mod  # noqa: E402
 
 
-def _is_major(league: str) -> bool:
-    return leagues_mod.is_major(league)
+def _is_major(league: str, home: str = "", away: str = "") -> bool:
+    return leagues_mod.is_important(league, home, away)
 
 
 AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
              7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
-
-
-def _is_major(league: str) -> bool:
-    name = (league or "").strip().lower()
-    if name in MAJOR_LEAGUES:
-        return True
-    return any(k in name for k in ("champions league", "europa league", "grand slam", "atp", "wta"))
 
 
 def _date_text(dt: datetime) -> str:
@@ -97,9 +90,9 @@ def main() -> int:
         seen.add(key)
         preds.append(p)
 
-    major = [p for p in preds if _is_major(p.get("league_name"))]
+    major = [p for p in preds if _is_major(p.get("league_name"), p.get("home_name"), p.get("away_name"))]
     other = sorted(
-        [p for p in preds if not _is_major(p.get("league_name"))],
+        [p for p in preds if not _is_major(p.get("league_name"), p.get("home_name"), p.get("away_name"))],
         key=lambda p: p.get("pick_confidence") or 0, reverse=True,
     )[:6]
     day_dt = datetime.strptime(args.day, "%Y-%m-%d")
