@@ -1,4 +1,4 @@
-"""يرندر معاينة الكارت الجامع + كارت أهم ٣ ماتشات من بيانات اليوم الحقيقية.
+"""يرندر كارتّين جامعين (دوريات كبيرة / دوريات تانية) + كروت أهم الماتشات.
 
     python scripts/render_daily.py --out /tmp/daily
 """
@@ -27,6 +27,12 @@ MAJOR_LEAGUES = {
     "coupe de france", "uefa conference league",
     "atp", "wta", "grand slam", "australian open", "roland garros", "wimbledon", "us open",
 }
+# أسماء دوريات كبيرة لازم تتطابق بالكامل (أسماء زي "Premier League" بتتكرر لدول تانية)
+MAJOR_EXACT = {"serie a", "bundesliga", "la liga", "ligue 1", "الدوري الإيطالي",
+               "egyptian premier league", "الدوري المصري"}
+
+AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
+             7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
 
 
 def _is_major(league: str) -> bool:
@@ -34,9 +40,6 @@ def _is_major(league: str) -> bool:
     if name in MAJOR_LEAGUES:
         return True
     return any(k in name for k in ("champions league", "europa league", "grand slam", "atp", "wta"))
-
-AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
-             7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
 
 
 def _date_text(dt: datetime) -> str:
@@ -52,96 +55,89 @@ def _time_text(iso: str) -> str:
     return f"\u200e{h}:{dt.strftime('%M')} {dt.strftime('%p')}\u200e"
 
 
+def build_rows(preds):
+    order = {}
+    for p in sorted(preds, key=lambda x: str(x.get("kickoff"))):
+        order.setdefault((p.get("league_name") or "").strip(), str(p.get("kickoff")))
+    preds = sorted(preds, key=lambda p: (order.get((p.get("league_name") or "").strip(), ""),
+                                         (p.get("league_name") or "").strip(), str(p.get("kickoff"))))
+    rows, no_badge = [], 0
+    for p in preds:
+        hb = logos.football_logo(p.get("home_id"))
+        ab = logos.football_logo(p.get("away_id"))
+        if not (hb and ab):
+            no_badge += 1
+        probs = {"home": p.get("p_home") or 0, "draw": p.get("p_draw") or 0, "away": p.get("p_away") or 0}
+        fav_name, fav_prob = max(
+            [(p.get("home_name"), probs["home"]), ("تعادل", probs["draw"]), (p.get("away_name"), probs["away"])],
+            key=lambda x: x[1],
+        )
+        lg = (p.get("league_name") or "").strip()
+        if not rows or rows[-1].get("league") != lg:
+            rows.append({"type": "header", "text": lg, "league": lg})
+        rows.append({
+            "league": lg, "home_name": p.get("home_name"), "away_name": p.get("away_name"),
+            "home_badge": hb, "away_badge": ab, "time_text": _time_text(p.get("kickoff")),
+            "favorite_name": fav_name, "favorite_prob": fav_prob,
+        })
+    return rows, no_badge, len(preds)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/tmp/daily")
     ap.add_argument("--day", default=datetime.now(config.TZ).strftime("%Y-%m-%d"))
-    ap.add_argument("--major-only", action="store_true", help="الدوريات الكبرى بس (افتراضي: كل الماتشات)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
     with open(os.path.join(config.BASE_DIR, "data", "today.json"), encoding="utf-8") as fh:
         data = json.load(fh)
-    seen = set()
-    preds = []
-    skipped_league = 0
+
+    seen, preds = set(), []
     for p in data.get("predictions", []):
         if not str(p.get("kickoff") or "").startswith(args.day):
             continue
         if str(p.get("fixture_id") or "").startswith("analysis:"):
-            continue
-        if args.major_only and not _is_major(p.get("league_name")):
-            skipped_league += 1
             continue
         key = f"{p.get('home_name')}|{p.get('away_name')}"
         if key in seen:
             continue
         seen.add(key)
         preds.append(p)
-    preds.sort(key=lambda p: str(p.get("kickoff")))
 
-    # تجميع بدوري كل دوري: الدوريات مرتبة بأول وقت بداية، وجوه كل دوري بوقت البداية
-    order = {}
-    for idx, p in enumerate(preds):
-        lg = (p.get("league_name") or "").strip()
-        order.setdefault(lg, str(p.get("kickoff")))
-    preds.sort(key=lambda p: (order.get((p.get("league_name") or "").strip(), ""),
-                              (p.get("league_name") or "").strip(), str(p.get("kickoff"))))
-    rows, skipped, usable = [], 0, []
-    for p in preds:
+    major = [p for p in preds if _is_major(p.get("league_name"))]
+    other = [p for p in preds if not _is_major(p.get("league_name"))]
+    day_dt = datetime.strptime(args.day, "%Y-%m-%d")
+
+    for tag, subset, title in (("major", major, "الدوريات الكبيرة والبطولات"), ("other", other, "دوريات تانية")):
+        rows, no_badge, total = build_rows(subset)
+        if not rows:
+            print(f"{tag}: مفيش ماتشات")
+            continue
+        png = render_daily_card(
+            date_text=_date_text(day_dt), rows=rows, promo_text=promo.card_line(),
+            skipped_count=no_badge, match_count=total, subtitle=title,
+        )
+        path = os.path.join(args.out, f"daily_{tag}.png")
+        with open(path, "wb") as fh:
+            fh.write(png)
+        print(f"{tag.upper()} {path} matches={total} no_badge={no_badge}")
+
+    top = sorted(major, key=lambda p: p.get("pick_confidence") or 0, reverse=True)[:3]
+    for i, p in enumerate(top, 1):
         hb = logos.football_logo(p.get("home_id"))
         ab = logos.football_logo(p.get("away_id"))
-        if not (hb and ab):
-            skipped += 1
-        probs = {"home": p.get("p_home") or 0, "draw": p.get("p_draw") or 0, "away": p.get("p_away") or 0}
-        fav_name, fav_prob = max(
-            [(p.get("home_name"), probs["home"]), ("تعادل", probs["draw"]), (p.get("away_name"), probs["away"])],
-            key=lambda x: x[1],
-        )
-        lg_name = (p.get("league_name") or "").strip()
-        if not rows or rows[-1].get("league") != lg_name:
-            rows.append({"type": "header", "text": lg_name, "league": lg_name})
-        rows.append({
-            "league": lg_name,
-            "home_name": p.get("home_name"), "away_name": p.get("away_name"),
-            "home_badge": hb, "away_badge": ab,
-            "time_text": _time_text(p.get("kickoff")),
-            "favorite_name": fav_name, "favorite_prob": fav_prob,
-        })
-        usable.append((p, hb, ab, probs))
-
-    day_dt = datetime.strptime(args.day, "%Y-%m-%d")
-    png = render_daily_card(
-        date_text=_date_text(day_dt),
-        rows=rows,
-        promo_text=promo.card_line(),
-        skipped_count=skipped,
-        match_count=len(usable),
-    )
-    daily_path = os.path.join(args.out, "daily_card.png")
-    with open(daily_path, "wb") as fh:
-        fh.write(png)
-    print("DAILY", daily_path, "matches:", len(usable), "skipped(no badges):", skipped, "skipped(not major):", skipped_league)
-
-    important = [u for u in usable if _is_major(u[0].get("league_name"))]
-    top = sorted(important, key=lambda x: x[0].get("pick_confidence") or 0, reverse=True)[:3]
-    for i, (p, hb, ab, probs) in enumerate(top, 1):
         card = render_football_card(
-            league_name=p.get("league_name") or "",
-            home_name=p.get("home_name") or "",
-            away_name=p.get("away_name") or "",
-            kickoff_text=publisher._kickoff_text(p.get("kickoff")),
-            probs=probs,
-            lambda_home=p.get("lambda_home") or 0,
-            lambda_away=p.get("lambda_away") or 0,
-            home_badge=hb, away_badge=ab,
-            data_note=p.get("data_note") or "",
-            promo_text=promo.card_line(),
+            league_name=p.get("league_name") or "", home_name=p.get("home_name") or "",
+            away_name=p.get("away_name") or "", kickoff_text=publisher._kickoff_text(p.get("kickoff")),
+            probs={"home": p.get("p_home") or 0, "draw": p.get("p_draw") or 0, "away": p.get("p_away") or 0},
+            lambda_home=p.get("lambda_home") or 0, lambda_away=p.get("lambda_away") or 0,
+            home_badge=hb, away_badge=ab, data_note=p.get("data_note") or "", promo_text=promo.card_line(),
         )
         path = os.path.join(args.out, f"top{i}.png")
         with open(path, "wb") as fh:
             fh.write(card)
-        print("TOP", i, path, p.get("home_name"), "×", p.get("away_name"), f"{(p.get('pick_confidence') or 0)*100:.0f}%")
+        print("TOP", i, p.get("home_name"), "×", p.get("away_name"))
     return 0
 
 
