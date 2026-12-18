@@ -126,6 +126,12 @@ def build_card(pred: Dict[str, Any]) -> str:
             probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
             elo_a=elo_a or 0, elo_b=elo_b or 0,
             promo_text=promo_text,
+            small_sample=tennis_sample_note(
+                (store.get_fixture(pred.get("fixture_id")) or {}).get("home_matches") or 0,
+                (store.get_fixture(pred.get("fixture_id")) or {}).get("away_matches") or 0,
+            )
+            if pred.get("sport") == "tennis"
+            else "",
         )
     else:
         png = render_football_card(
@@ -222,7 +228,15 @@ def send_text(text: str, chat_id: Optional[str] = None) -> Dict[str, Any]:
     return {"ok": True, "message_id": result.get("message_id")}
 
 
-def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, float], history_matches: int) -> str:
+def tennis_sample_note(matches_a: int, matches_b: int) -> str:
+    """سطر العينة الصغيرة (لو أي لاعب أقل من ٥ مباريات)."""
+    low = min(matches_a or 0, matches_b or 0)
+    if low >= 5:
+        return ""
+    return f"عينة صغيرة ({matches_a} و{matches_b} مباراة)"
+
+
+def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, float], history_matches: int, small_sample: str = "") -> str:
     """كارت تنس لتحليل بالاسمين — نفس هوية الكروت (أسود/ذهبي) وبدون أي رقم مخترع."""
     from cards.render import render_tennis_card
     from data import tennis_api
@@ -239,6 +253,7 @@ def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, fl
         elo_a=elo_a or 0,
         elo_b=elo_b or 0,
         data_note="",
+        small_sample=small_sample or "",
     )
     out = os.path.join(CARD_DIR, f"tennis_analysis_{abs(hash((player_a, player_b))) % 100000}.png")
     os.makedirs(CARD_DIR, exist_ok=True)

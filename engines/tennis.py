@@ -65,7 +65,7 @@ class EloTable:
         l.matches += 1
 
 
-MIN_MATCHES_FOR_PREDICTION = 5
+MIN_MATCHES_FOR_PREDICTION = 3
 
 
 def build_ratings(matches: List[Dict]) -> EloTable:

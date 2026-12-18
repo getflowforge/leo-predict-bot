@@ -319,16 +319,20 @@ async def analyze_tennis(update: Update, first: str, second: str) -> None:
             )
             return
 
+        note = publisher.tennis_sample_note(
+            ra.matches if ra else 0, rb.matches if rb else 0
+        )
         card = await asyncio.to_thread(
-            publisher.build_tennis_analysis_card, a_name, b_name, probs, len(hist)
+            publisher.build_tennis_analysis_card, a_name, b_name, probs, len(hist), note
         )
         caption = (
             f"🎾 <b>LEO PREDICT</b> — تحليل تنس\n"
             f"<b>{html.escape(a_name)} × {html.escape(b_name)}</b>\n\n"
             f"فوز {html.escape(a_name)}: <b>{probs['a']*100:.0f}%</b> · "
             f"فوز {html.escape(b_name)}: <b>{probs['b']*100:.0f}%</b>\n"
-            f"تصنيف إيلو: {probs.get('elo_a', 0):.0f} — {probs.get('elo_b', 0):.0f}\n\n"
-            "تحليل احتمالي — مش نصيحة مالية ولا مراهنات."
+            f"تصنيف إيلو: {(ra.blended(None) if ra else 0):.0f} — {(rb.blended(None) if rb else 0):.0f}\n"
+            + (f"\n⚠️ <b>{html.escape(note)}</b> — التوقع ده أقل ثقة.\n" if note else "\n")
+            + "تحليل احتمالي — مش نصيحة مالية ولا مراهنات."
         )
         if card:
             await send_prediction_card(update, card, caption)

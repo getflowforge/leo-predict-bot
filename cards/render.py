@@ -298,6 +298,7 @@ def render_tennis_card(
     b_badge: Optional[bytes] = None,
     data_note: str = "",
     promo_text: str = "",
+    small_sample: str = "",
 ) -> bytes:
     """كارت تنس: نفس الهوية (أسود + ذهبي)، اللاعب الأول على الشمال."""
     img = Image.new("RGB", (W, H), BG)
@@ -321,6 +322,21 @@ def render_tennis_card(
     _rounded_rect(d, [W // 2 - (tw // 2 + 40), 232, W // 2 + (tw // 2 + 40), 292], 30, fill=(20, 18, 10), outline=GOLD_DARK, width=2)
     draw_text(d, (W // 2, 262), pill, pf, GOLD_LIGHT, anchor="mm")
     draw_text(d, (W // 2, 336), match_time_text, _font("Tajawal-Medium.ttf", 30), MUTED, anchor="ma")
+
+    # warning badge: عينة صغيرة
+    if small_sample:
+        wtxt = ar(small_sample)
+        wf = _fit_font(wtxt, "Tajawal-Bold.ttf", 30, 20, 700)
+        wtw = wf.getbbox(wtxt)[2]
+        _rounded_rect(
+            d,
+            [W // 2 - (wtw // 2 + 34), 384, W // 2 + (wtw // 2 + 34), 440],
+            26,
+            fill=(38, 26, 6),
+            outline=(190, 140, 40),
+            width=3,
+        )
+        draw_text(d, (W // 2, 412), wtxt, wf, (255, 210, 120), anchor="mm")
 
     _badge(img, a_badge, (230, 520), 160, player_a)
     _badge(img, b_badge, (W - 230, 520), 160, player_b)
