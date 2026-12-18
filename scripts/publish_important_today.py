@@ -10,17 +10,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 from data import store  # noqa: E402
-from services import leagues, publisher  # noqa: E402
+from services import leagues, predictor, publisher  # noqa: E402
 
 
 def main() -> int:
     store.init_db()
     store.set_setting("publish_enabled", "1")
     day = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    loaded = predictor._load_today_from_repo(day)
+    print("repo cache rows:", loaded)
     now = datetime.now(timezone.utc)
     preds = []
     for p in store.predictions_by_status(None, limit=2000):
         if not str(p.get("kickoff") or "").startswith(day):
+            continue
+        if str(p.get("fixture_id") or "").startswith("analysis:"):
             continue
         try:
             k = datetime.fromisoformat(str(p.get("kickoff")).replace("Z", "+00:00"))
