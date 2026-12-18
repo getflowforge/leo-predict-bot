@@ -825,14 +825,22 @@ def _start_auto_publisher() -> None:
     from services import publisher
 
     def worker() -> None:
+        # نسيب تجهيز ماتشات اليوم (prefetch) يخلص الأول عشان أول دورة تلاقي بيانات
+        _time.sleep(120)
         while True:
-            try:
-                out = publisher.auto_publish_due()
-                if not out.get("skipped"):
-                    logger.info("نشر تلقائي: %s", out)
-            except Exception as exc:  # pragma: no cover
-                logger.warning("فشل دورة النشر التلقائي: %s", exc)
-                store.log("error", f"دورة النشر التلقائي: {exc}", "publisher")
+            # لو مفيش ماتش جاهز لسه، نستنى شوية ونجرب تاني (من غير طلبات API زيادة)
+            for attempt in range(4):
+                try:
+                    out = publisher.auto_publish_due()
+                    if not out.get("skipped"):
+                        logger.info("نشر تلقائي: %s", out)
+                    if out.get("skipped") != "مفيش ماتش مستحق النشر":
+                        break
+                except Exception as exc:  # pragma: no cover
+                    logger.warning("فشل دورة النشر التلقائي: %s", exc)
+                    store.log("error", f"دورة النشر التلقائي: {exc}", "publisher")
+                    break
+                _time.sleep(90)
             _time.sleep(AUTO_PUBLISH_INTERVAL_MIN * 60)
 
     threading.Thread(target=worker, name="auto-publish", daemon=True).start()
