@@ -41,7 +41,9 @@ def _kickoff_text(iso: Optional[str]) -> str:
         return ""
     try:
         dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
-        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {dt.strftime('%H:%M')}"
+        h12 = dt.hour % 12 or 12
+        ampm = "AM" if dt.hour < 12 else "PM"
+        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {h12}:{dt.minute:02d} {ampm}"
     except Exception:
         return iso[:16].replace("T", " ")
 
