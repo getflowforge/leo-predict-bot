@@ -4,5 +4,5 @@ __pycache__/
 .venv/
 data/leo.db
 data/cards/
-data/tennis/
+data/tennis/cache/
 *.log

@@ -133,6 +133,19 @@ def rankings(tour: str = "ATP") -> List[Dict[str, Any]]:
     return items
 
 
+def history() -> List[Dict[str, Any]]:
+    """سجل مباريات تنس مخزون (ملف في الريبو) — أساس تصنيفات إيلو."""
+    rows: List[Dict[str, Any]] = []
+    path = os.path.join(config.BASE_DIR, "data", "tennis_history.json")
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                rows.extend(json.load(fh))
+        except Exception:
+            pass
+    return rows
+
+
 def to_match_row(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """تحويل مباراة من المزود لصف موحد (فائز/خاسر/أرضية/تاريخ)."""
     p1 = item.get("player1") or {}

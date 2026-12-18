@@ -1,6 +1,15 @@
 {
  "summary": {
-  "n": 0
+  "n": 489,
+  "accuracy": 0.556237218813906,
+  "logloss": 0.6804764152224071,
+  "brier": 0.24374494983471162,
+  "high_confidence": {
+   "n": 0,
+   "accuracy": null
+  }
  },
- "n_rows": 0
+ "n_matches": 6630,
+ "first": "2026-11-18",
+ "last": "2026-12-17"
 }

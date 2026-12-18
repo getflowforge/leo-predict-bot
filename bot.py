@@ -165,11 +165,7 @@ async def tennis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     from engines.tennis import build_ratings, predict_upcoming
 
-    history = []
-    try:
-        history = [r for r in (tennis_api.to_match_row(i) for i in tennis_api.last_days_results(days=30)) if r]
-    except Exception:
-        history = []
+    history = tennis_api.history()
     table = build_ratings(history)
     lines = [f"🎾 <b>مباريات تنس قادمة</b>\n(التصنيف من {len(history)} مباراة حقيقية آخر ٣٠ يوم)\n"]
     for m in matches[:8]:
