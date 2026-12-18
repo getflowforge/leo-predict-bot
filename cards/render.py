@@ -178,6 +178,36 @@ def _badge(img: Image.Image, badge_bytes: Optional[bytes], center: Tuple[int, in
         d.arc([cx - r2, cy - r2 * 0.55, cx + r2, cy + r2 * 0.55], 180, 360, fill=GOLD, width=3)
 
 
+LOGO_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
+_LOGO_CACHE = {"img": None}
+
+
+def _logo(width: int = 120):
+    """لوجو LEO PREDICT لو موجود (يتحمّل مرة واحدة)."""
+    if _LOGO_CACHE["img"] is not None:
+        return _LOGO_CACHE["img"]
+    try:
+        if os.path.exists(LOGO_PATH):
+            img = Image.open(LOGO_PATH).convert("RGBA")
+            ratio = width / img.width
+            img = img.resize((width, max(1, int(img.height * ratio))), Image.LANCZOS)
+            _LOGO_CACHE["img"] = img
+            return img
+    except Exception:
+        pass
+    _LOGO_CACHE["img"] = False
+    return None
+
+
+def _draw_header(img, y: int = 40, width: int = 120) -> bool:
+    """يرسم اللوجو في الهيدر. يرجّع True لو اترسم (وبالتالي مش هنكتب الاسم النصي)."""
+    logo = _logo(width)
+    if not logo:
+        return False
+    img.paste(logo, ((img.width - logo.width) // 2, y), logo)
+    return True
+
+
 def render_football_card(
     *,
     league_name: str,
@@ -212,9 +242,10 @@ def render_football_card(
     d.rectangle([36, 36, W - 36, H - 36], outline=(60, 50, 20), width=1)
 
     # الهيدر
-    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    if not _draw_header(img, 34, 130):
+        draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
     d = ImageDraw.Draw(img)
-    draw_text(d, (W // 2, 172), ar("تحليل احتمالي بالأرقام"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+    draw_text(d, (W // 2, 196), ar("تحليل احتمالي بالأرقام"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
     d.line([(W // 2 - 90, 214), (W // 2 + 90, 214)], fill=GOLD_DARK, width=2)
 
     # بيل الدوري
@@ -312,9 +343,10 @@ def render_tennis_card(
         d.line([(0, y), (W, y)], fill=(12, 12, 14))
     d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
 
-    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    if not _draw_header(img, 34, 130):
+        draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
     d = ImageDraw.Draw(img)
-    draw_text(d, (W // 2, 172), ar("تحليل تنس — إيلو"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+    draw_text(d, (W // 2, 196), ar("تحليل تنس — إيلو"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
 
     pill = ar(f"{tournament} · {surface}")
     pf = _fit_font(pill, "Tajawal-Medium.ttf", 32, 20, 760)
