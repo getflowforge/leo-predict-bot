@@ -1,11 +1,11 @@
 {
- "ts": "2026-12-18T08:31:02.756246+00:00",
- "started_at": "2026-12-18T07:32:41.561952+00:00",
- "uptime_minutes": 58.4,
- "updates_received": 2,
- "last_update_at": "2026-12-18T08:30:48.721593+00:00",
- "last_update_text": "",
- "last_error": "NetworkError: httpx.ReadError: ",
+ "ts": "2026-12-18T08:31:16.038286+00:00",
+ "started_at": "2026-12-18T08:31:15.040352+00:00",
+ "uptime_minutes": 0.0,
+ "updates_received": 0,
+ "last_update_at": null,
+ "last_update_text": null,
+ "last_error": null,
  "fixtures": {
   "football": 6178
  },
