@@ -18,7 +18,9 @@
    "pick_confidence": 0.5316873921060753,
    "model_matches": 1141,
    "data_note": "نموذج على 1141 مباراة حقيقية",
-   "status": "draft"
+   "status": "draft",
+   "home_id": "867",
+   "away_id": "505"
   },
   {
    "fixture_id": "football:1575257",
@@ -36,7 +38,9 @@
    "pick_confidence": 0.6042652897594756,
    "model_matches": 923,
    "data_note": "نموذج على 923 مباراة حقيقية",
-   "status": "draft"
+   "status": "draft",
+   "home_id": "157",
+   "away_id": "162"
   },
   {
    "fixture_id": "football:1550241",
@@ -54,7 +58,9 @@
    "pick_confidence": 0.3841491652531441,
    "model_matches": 1141,
    "data_note": "نموذج على 1141 مباراة حقيقية",
-   "status": "draft"
+   "status": "draft",
+   "home_id": "512",
+   "away_id": "487"
   },
   {
    "fixture_id": "football:1645726",
@@ -414,7 +420,9 @@
    "pick_confidence": 0.5316855155753385,
    "model_matches": 1141,
    "data_note": "نموذج إحصائي على 1141 مباراة حقيقية",
-   "status": "draft"
+   "status": "draft",
+   "home_id": "867",
+   "away_id": "505"
   }
  ]
 }

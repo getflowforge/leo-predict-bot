@@ -125,6 +125,21 @@ def draw_text(draw, xy, text, font, fill=TEXT, anchor="la"):
     _draw_text(draw, xy, text, font, fill, anchor)
 
 
+def draw_text_ltr(draw, xy, text, font, fill=TEXT, anchor="la"):
+    """نص مختلط (عربي + اسم لاتيني) بترتيب LTR — عشان الكلمة العربية تيجي الأول.
+
+    من غير كده محرك الاتجاه بيعكس الترتيب ويطلع "Lecce فوز" بدل "فوز Lecce".
+    """
+    kwargs = {"font": font, "fill": fill, "anchor": anchor}
+    if _HAS_RAQM:
+        kwargs["direction"] = "ltr"
+        kwargs["language"] = "ar"
+    try:
+        draw.text(xy, text, **kwargs)
+    except TypeError:
+        draw.text(xy, text, font=font, fill=fill, anchor=anchor)
+
+
 def draw_gold_text(base: Image.Image, xy, text, font, anchor="la"):
     """نص بتدرّج ذهبي معدني (مع اتجاه RTL للعربي)."""
     mask = Image.new("L", base.size, 0)
@@ -153,13 +168,28 @@ def _fit_font(text: str, name: str, max_size: int, min_size: int, max_width: int
     return _font(name, min_size)
 
 
-def _badge(img: Image.Image, badge_bytes: Optional[bytes], center: Tuple[int, int], size: int, label: str):
-    """يرسم شعار الفريق (أو بديل بحرف) في المكان المحدد."""
+def _badge(img: Image.Image, badge_bytes: Optional[bytes], center: Tuple[int, int], size: int, label: str,
+           circle: bool = False):
+    """يرسم شعار الفريق أو صورة اللاعب (أو بديل بحرف) في المكان المحدد.
+
+    circle=True: قص مربّع من النص + قناع دائري — لصور اللاعبين (مش للشعارات،
+    عشان الشعارات زي درع Lecce مبتتقصّش).
+    """
     cx, cy = center
     if badge_bytes:
         try:
             logo = Image.open(io.BytesIO(badge_bytes)).convert("RGBA")
+            if circle:
+                side = min(logo.width, logo.height)
+                left = (logo.width - side) // 2
+                top = int((logo.height - side) * 0.35)
+                logo = logo.crop((left, top, left + side, top + side))
             logo = logo.resize((size, size), Image.LANCZOS)
+            if circle:
+                mask = Image.new("L", (size, size), 0)
+                ImageDraw.Draw(mask).ellipse([0, 0, size, size], fill=255)
+                img.paste(logo, (cx - size // 2, cy - size // 2), mask)
+                return
             img.paste(logo, (cx - size // 2, cy - size // 2), logo)
             return
         except Exception:
@@ -208,6 +238,19 @@ def _draw_header(img, y: int = 40, width: int = 120) -> bool:
     return True
 
 
+
+CORNER_LOGO_SIZE = 76
+
+
+def _corner_logo(img) -> bool:
+    """لوجو صغير في الركن الشمال فوق (نفس الحجم على الكارتين) — العنوان النصي بيفضل مكانه."""
+    logo = _logo(CORNER_LOGO_SIZE)
+    if not logo:
+        return False
+    img.paste(logo, (56, 46), logo)
+    return True
+
+
 def render_football_card(
     *,
     league_name: str,
@@ -240,6 +283,8 @@ def render_football_card(
     # إطار ذهبي
     d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
     d.rectangle([36, 36, W - 36, H - 36], outline=(60, 50, 20), width=1)
+    _corner_logo(img)
+    d = ImageDraw.Draw(img)
 
     # الهيدر
     draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
@@ -282,14 +327,14 @@ def render_football_card(
     y0 = 810
     bar_x0, bar_x1 = 120, W - 120
     rows = [
-        (ar("فوز صاحب الأرض"), probs["home"]),
+        (ar(f"فوز {home_name}"), probs["home"]),
         (ar("تعادل"), probs["draw"]),
-        (ar("فوز الضيف"), probs["away"]),
+        (ar(f"فوز {away_name}"), probs["away"]),
     ]
     for i, (label, p) in enumerate(rows):
         y = y0 + i * 130
         lf2 = _fit_font(label, "Tajawal-Medium.ttf", 32, 20, 520)
-        draw_text(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
+        draw_text_ltr(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
         pct = f"{p * 100:.0f}%"
         draw_gold_text(img, (bar_x1, y - 6), pct, _font("Tajawal-ExtraBold.ttf", 44), anchor="ra")
         d = ImageDraw.Draw(img)
@@ -341,6 +386,8 @@ def render_tennis_card(
     for y in range(0, H, 6):
         d.line([(0, y), (W, y)], fill=(12, 12, 14))
     d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
+    _corner_logo(img)
+    d = ImageDraw.Draw(img)
 
     draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
     d = ImageDraw.Draw(img)
@@ -368,8 +415,8 @@ def render_tennis_card(
         )
         draw_text(d, (W // 2, 412), wtxt, wf, (255, 210, 120), anchor="mm")
 
-    _badge(img, a_badge, (230, 520), 160, player_a)
-    _badge(img, b_badge, (W - 230, 520), 160, player_b)
+    _badge(img, a_badge, (230, 520), 160, player_a, circle=True)
+    _badge(img, b_badge, (W - 230, 520), 160, player_b, circle=True)
     d = ImageDraw.Draw(img)
     af = _fit_font(ar(player_a), "Tajawal-Bold.ttf", 40, 24, 380)
     bf = _fit_font(ar(player_b), "Tajawal-Bold.ttf", 40, 24, 380)
@@ -384,7 +431,7 @@ def render_tennis_card(
     for i, (label, p) in enumerate([(ar(f"فوز {player_a}"), probs["a"]), (ar(f"فوز {player_b}"), probs["b"])]):
         y = y0 + i * 150
         lf2 = _fit_font(label, "Tajawal-Medium.ttf", 32, 20, 560)
-        draw_text(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
+        draw_text_ltr(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
         draw_gold_text(img, (bar_x1, y - 6), f"{p*100:.0f}%", _font("Tajawal-ExtraBold.ttf", 44), anchor="ra")
         d = ImageDraw.Draw(img)
         _rounded_rect(d, [bar_x0, y + 52, bar_x1, y + 72], 10, fill=(26, 26, 30))

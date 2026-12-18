@@ -1,0 +1,24 @@
+name: render samples
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Render two cards (football + tennis) from repo assets only
+        run: python scripts/render_samples.py --out samples
+      - name: Upload cards
+        uses: actions/upload-artifact@v4
+        with:
+          name: leo-cards
+          path: samples/*.png
+          if-no-files-found: error

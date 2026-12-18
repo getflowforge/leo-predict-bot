@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS predictions (
     league_name TEXT,
     home_name TEXT,
     away_name TEXT,
+    home_id TEXT,
+    away_id TEXT,
     p_home REAL, p_draw REAL, p_away REAL,
     lambda_home REAL, lambda_away REAL,
     pick TEXT,
@@ -136,6 +138,8 @@ def _migrate() -> None:
     with connect() as con:
         cols = {r["name"] for r in con.execute("PRAGMA table_info(predictions)").fetchall()}
         for col, ddl in (
+            ("home_id", "ALTER TABLE predictions ADD COLUMN home_id TEXT"),
+            ("away_id", "ALTER TABLE predictions ADD COLUMN away_id TEXT"),
             ("actual", "ALTER TABLE predictions ADD COLUMN actual TEXT"),
             ("hit", "ALTER TABLE predictions ADD COLUMN hit INTEGER"),
             ("resolved_at", "ALTER TABLE predictions ADD COLUMN resolved_at TEXT"),
@@ -278,12 +282,16 @@ def save_prediction(p: Dict[str, Any]) -> None:
     with connect() as con:
         con.execute(
             """INSERT INTO predictions(fixture_id, sport, created_at, kickoff, league_name, home_name, away_name,
+                    home_id, away_id,
                     p_home, p_draw, p_away, lambda_home, lambda_away, pick, pick_confidence, model_matches,
                     data_note, status)
                VALUES(:fixture_id,:sport,:created_at,:kickoff,:league_name,:home_name,:away_name,
+                      :home_id,:away_id,
                       :p_home,:p_draw,:p_away,:lambda_home,:lambda_away,:pick,:pick_confidence,:model_matches,
                       :data_note,:status)
                ON CONFLICT(fixture_id) DO UPDATE SET
+                 home_id=COALESCE(excluded.home_id, predictions.home_id),
+                 away_id=COALESCE(excluded.away_id, predictions.away_id),
                  p_home=excluded.p_home, p_draw=excluded.p_draw, p_away=excluded.p_away,
                  lambda_home=excluded.lambda_home, lambda_away=excluded.lambda_away,
                  pick=excluded.pick, pick_confidence=excluded.pick_confidence,
@@ -297,6 +305,8 @@ def save_prediction(p: Dict[str, Any]) -> None:
                 "league_name": p.get("league_name"),
                 "home_name": p.get("home_name"),
                 "away_name": p.get("away_name"),
+                "home_id": (str(p["home_id"]) if p.get("home_id") not in (None, "") else None),
+                "away_id": (str(p["away_id"]) if p.get("away_id") not in (None, "") else None),
                 "p_home": p.get("p_home"),
                 "p_draw": p.get("p_draw"),
                 "p_away": p.get("p_away"),

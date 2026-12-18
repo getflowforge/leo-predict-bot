@@ -98,8 +98,8 @@ def build_card(pred: Dict[str, Any]) -> str:
     """يبني كارت PNG ويحفظه، ويرجع المسار."""
     path = os.path.join(CARD_DIR, f"pred_{pred['id']}.png")
     fixture = store.get_fixture(pred.get("fixture_id")) or {}
-    home_badge = logos.football_logo(fixture.get("home_id")) if pred.get("sport") == "football" else None
-    away_badge = logos.football_logo(fixture.get("away_id")) if pred.get("sport") == "football" else None
+    home_badge = logos.football_logo(pred.get("home_id") or fixture.get("home_id")) if pred.get("sport") == "football" else None
+    away_badge = logos.football_logo(pred.get("away_id") or fixture.get("away_id")) if pred.get("sport") == "football" else None
     if pred.get("sport") == "tennis":
         elo_a, elo_b = _tennis_elos(pred.get("home_name", ""), pred.get("away_name", ""))
         png = render_tennis_card(
@@ -107,6 +107,8 @@ def build_card(pred: Dict[str, Any]) -> str:
             surface=pred.get("data_note", ""),
             player_a=pred.get("home_name", ""),
             player_b=pred.get("away_name", ""),
+            a_badge=logos.player_photo(pred.get("home_name", "")),
+            b_badge=logos.player_photo(pred.get("away_name", "")),
             match_time_text=_kickoff_text(pred.get("kickoff")),
             probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
             elo_a=elo_a or 0, elo_b=elo_b or 0,
