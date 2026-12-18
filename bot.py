@@ -265,16 +265,32 @@ async def send_prediction_card(update: Update, card_path: str, caption: str) -> 
 
 
 async def analyze_tennis(update: Update, first: str, second: str) -> None:
-    """تحليل مباراة تنس بالاسمين — إيلو حسب الأرض، من سجل مباريات حقيقي."""
+    """تحليل مباراة تنس بالاسمين — مطابقة مرنة + إيلو من مباريات حقيقية."""
     from data import tennis_api
-    from engines.tennis import build_ratings, predict_upcoming
+    from engines.tennis import MIN_MATCHES_FOR_PREDICTION, build_ratings, predict_upcoming
     from services import detect as sport_detect
 
-    a = sport_detect.find_tennis_player(first)
-    b = sport_detect.find_tennis_player(second)
-    if not a or not b:
-        await update.message.reply_text(f"مفيش بيانات كافية لـ«{first}» و«{second}» في سجل التنس.")
+    cand_a = sport_detect.search_players(first, limit=3)
+    cand_b = sport_detect.search_players(second, limit=3)
+
+    missing = []
+    if not cand_a:
+        missing.append(first)
+    if not cand_b:
+        missing.append(second)
+    if missing:
+        names = " و".join(f"«{m}»" for m in missing)
+        await update.message.reply_text(
+            f"🎾 مش لاقي {names} في سجل التنس.\n\n"
+            "السجل اللي عندي فيه مباريات آخر ٣٠ يوم بس (١٨ نوفمبر – ١٧ ديسمبر ٢٠٢٦) — "
+            "ودي فترة توقف لمعظم لاعبي ATP، فبعض الأسماء الكبيرة مش موجودة فيه أصلًا.\n"
+            "جرب اسم من المباريات المتاحة: /tennis"
+        )
         return
+
+    a_name, a_id = cand_a[0][1], cand_a[0][2]
+    b_name, b_id = cand_b[0][1], cand_b[0][2]
+
     try:
         import asyncio
 
@@ -282,29 +298,37 @@ async def analyze_tennis(update: Update, first: str, second: str) -> None:
         table = build_ratings(hist)
 
         def build():
-            probs = predict_upcoming(table, a[1], b[1], None)
-            return probs, publisher.build_tennis_analysis_card(a[0], b[0], probs, len(hist))
+            probs = predict_upcoming(table, a_id, b_id, None)
+            return probs
 
-        probs, card = await asyncio.to_thread(build)
+        probs = await asyncio.to_thread(build)
+        ra = table.players.get(a_id)
+        rb = table.players.get(b_id)
         if not probs:
-            from engines.tennis import MIN_MATCHES_FOR_PREDICTION
-
-            ra = table.players.get(a[1])
-            rb = table.players.get(b[1])
+            note = ""
+            if cand_a[0][1] != cand_a[0][1].strip() or len(cand_a) > 1:
+                note = ""
+            extra = ""
+            if len(cand_a) > 1:
+                extra += "\n(فيه أكتر من لاعب بالاسم ده: " + ", ".join(c[1] for c in cand_a[1:3]) + ")"
             await update.message.reply_text(
-                f"🎾 {a[0]} × {b[0]}\n\n"
-                f"مفيش بيانات كافية للتوقع: {a[0]} عنده {ra.matches if ra else 0} مباراة و"
-                f"{b[0]} عنده {rb.matches if rb else 0} مباراة في سجل الـ٣٠ يوم الأخيرة "
-                f"(الحد الأدنى {MIN_MATCHES_FOR_PREDICTION}).\n"
-                "مش هطلع رقم من غير بيانات كفاية."
+                f"🎾 {a_name} × {b_name}\n\n"
+                f"لقيتهم في السجل بس مفيش بيانات كافية للتوقع: "
+                f"{a_name} عنده {ra.matches if ra else 0} مباراة و{b_name} عنده {rb.matches if rb else 0} مباراة "
+                f"(الحد الأدنى {MIN_MATCHES_FOR_PREDICTION} مباريات).{extra}"
             )
             return
+
+        card = await asyncio.to_thread(
+            publisher.build_tennis_analysis_card, a_name, b_name, probs, len(hist)
+        )
         caption = (
             f"🎾 <b>LEO PREDICT</b> — تحليل تنس\n"
-            f"<b>{html.escape(a[0])} × {html.escape(b[0])}</b>\n\n"
-            f"فوز {html.escape(a[0])}: <b>{probs['a']*100:.0f}%</b> · فوز {html.escape(b[0])}: <b>{probs['b']*100:.0f}%</b>\n"
-            f"تصنيف إيلو: {probs.get('elo_a', 0):.0f} — {probs.get('elo_b', 0):.0f}\n"
-            ""
+            f"<b>{html.escape(a_name)} × {html.escape(b_name)}</b>\n\n"
+            f"فوز {html.escape(a_name)}: <b>{probs['a']*100:.0f}%</b> · "
+            f"فوز {html.escape(b_name)}: <b>{probs['b']*100:.0f}%</b>\n"
+            f"تصنيف إيلو: {probs.get('elo_a', 0):.0f} — {probs.get('elo_b', 0):.0f}\n\n"
+            "تحليل احتمالي — مش نصيحة مالية ولا مراهنات."
         )
         if card:
             await send_prediction_card(update, card, caption)
