@@ -86,7 +86,7 @@ def caption_for(pred: Dict[str, Any]) -> str:
             f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
             f"الأهداف المتوقعة: {pred.get('lambda_home') or 0:.2f} — {pred.get('lambda_away') or 0:.2f}",
         ]
-    lines += ["", "تحليل احتمالي — مش نصيحة مالية ولا مراهنات."]
+
     try:
         from services import promo
 
