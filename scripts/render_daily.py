@@ -56,6 +56,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/tmp/daily")
     ap.add_argument("--day", default=datetime.now(config.TZ).strftime("%Y-%m-%d"))
+    ap.add_argument("--major-only", action="store_true", help="الدوريات الكبرى بس (افتراضي: كل الماتشات)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -69,7 +70,7 @@ def main() -> int:
             continue
         if str(p.get("fixture_id") or "").startswith("analysis:"):
             continue
-        if not _is_major(p.get("league_name")):
+        if args.major_only and not _is_major(p.get("league_name")):
             skipped_league += 1
             continue
         key = f"{p.get('home_name')}|{p.get('away_name')}"
@@ -121,7 +122,8 @@ def main() -> int:
         fh.write(png)
     print("DAILY", daily_path, "matches:", len(usable), "skipped(no badges):", skipped, "skipped(not major):", skipped_league)
 
-    top = sorted(usable, key=lambda x: x[0].get("pick_confidence") or 0, reverse=True)[:3]
+    important = [u for u in usable if _is_major(u[0].get("league_name"))]
+    top = sorted(important, key=lambda x: x[0].get("pick_confidence") or 0, reverse=True)[:3]
     for i, (p, hb, ab, probs) in enumerate(top, 1):
         card = render_football_card(
             league_name=p.get("league_name") or "",
