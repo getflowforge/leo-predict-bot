@@ -31,6 +31,21 @@ def _call(method: str, data: Optional[Dict[str, Any]] = None, files: Optional[Di
     return payload.get("result", {})
 
 
+_AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
+              7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
+
+
+def _kickoff_text(iso: Optional[str]) -> str:
+    """تاريخ ووقت المباراة بتوقيت القاهرة وبشكل عربي مقروء."""
+    if not iso:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
+        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {dt.strftime('%H:%M')} القاهرة"
+    except Exception:
+        return iso[:16].replace("T", " ")
+
+
 def _fmt_pct(value: Optional[float]) -> str:
     return f"{round((value or 0) * 100)}%"
 
@@ -70,7 +85,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             surface=pred.get("data_note", ""),
             player_a=pred.get("home_name", ""),
             player_b=pred.get("away_name", ""),
-            match_time_text=(pred.get("kickoff") or "")[:16].replace("T", " "),
+            match_time_text=_kickoff_text(pred.get("kickoff")),
             probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
             elo_a=0, elo_b=0,
         )
@@ -79,7 +94,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             league_name=pred.get("league_name") or "",
             home_name=pred.get("home_name") or "",
             away_name=pred.get("away_name") or "",
-            kickoff_text=(pred.get("kickoff") or "")[:16].replace("T", " "),
+            kickoff_text=_kickoff_text(pred.get("kickoff")),
             probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
             lambda_home=pred.get("lambda_home") or 0,
             lambda_away=pred.get("lambda_away") or 0,

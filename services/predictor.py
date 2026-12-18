@@ -84,6 +84,10 @@ def build_for_date(date_str: str) -> Dict[str, Any]:
             "created": 0,
         }
 
+    sport_filter = store.get_setting("sport_filter", "both")
+    if sport_filter == "tennis":
+        return {"ok": False, "reason": "الرياضة المختارة حاليًا هي التنس فقط.", "hint": "", "created": 0}
+
     created = 0
     skipped = 0
     for fx in fixtures:

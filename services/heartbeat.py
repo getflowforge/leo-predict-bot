@@ -1,0 +1,96 @@
+"""نبض تشغيل دائم: البوت بيكتب حالة التشغيل في data/heartbeat.json ويحفظها في الريبو.
+
+بيستخدم GITHUB_TOKEN اللي بيوفره Actions تلقائيًا (contents: write).
+الملف ده دليل الاستقرار: آخر نبض، مدة التشغيل، عدد الرسائل الواردة، آخر خطأ.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import threading
+import time
+from datetime import datetime, timezone
+from typing import Any, Dict
+
+import requests
+
+import config
+from data import store
+
+PATH_IN_REPO = "data/heartbeat.json"
+STARTED = datetime.now(timezone.utc)
+STATE: Dict[str, Any] = {"updates": 0, "last_update_at": None, "last_update_text": None, "last_error": None}
+
+
+def note_update(user_id, text: str) -> None:
+    STATE["updates"] += 1
+    STATE["last_update_at"] = datetime.now(timezone.utc).isoformat()
+    STATE["last_update_text"] = (text or "")[:200]
+
+
+def note_error(err: str) -> None:
+    STATE["last_error"] = err[:500]
+
+
+def payload() -> Dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    return {
+        "ts": now.isoformat(),
+        "started_at": STARTED.isoformat(),
+        "uptime_minutes": round((now - STARTED).total_seconds() / 60, 1),
+        "updates_received": STATE["updates"],
+        "last_update_at": STATE["last_update_at"],
+        "last_update_text": STATE["last_update_text"],
+        "last_error": STATE["last_error"],
+        "fixtures": store.count_fixtures(),
+        "predictions": store.prediction_counts(),
+        "publish_enabled": store.get_setting("publish_enabled", "0"),
+        "auto_publish_enabled": store.get_setting("auto_publish_enabled", "0"),
+        "sport_filter": store.get_setting("sport_filter", "both"),
+        "api_requests_today": store.api_requests_today(),
+    }
+
+
+def _commit(data: Dict[str, Any]) -> None:
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return
+    url = f"https://api.github.com/repos/{repo}/contents/{PATH_IN_REPO}"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    sha = None
+    try:
+        r = requests.get(url, headers=headers, timeout=20)
+        if r.status_code == 200:
+            sha = r.json().get("sha")
+    except Exception:
+        pass
+    body = {
+        "message": "heartbeat",
+        "content": base64.b64encode(json.dumps(data, ensure_ascii=False, indent=1).encode()).decode(),
+        "branch": "main",
+    }
+    if sha:
+        body["sha"] = sha
+    try:
+        requests.put(url, headers=headers, json=body, timeout=25)
+    except Exception:
+        pass
+
+
+def _loop(interval_seconds: int = 300) -> None:
+    while True:
+        try:
+            data = payload()
+            os.makedirs(os.path.join(config.BASE_DIR, "data"), exist_ok=True)
+            with open(os.path.join(config.BASE_DIR, PATH_IN_REPO), "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=1)
+            _commit(data)
+        except Exception:
+            pass
+        time.sleep(interval_seconds)
+
+
+def start() -> None:
+    threading.Thread(target=_loop, name="heartbeat", daemon=True).start()

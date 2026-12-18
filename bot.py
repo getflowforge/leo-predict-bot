@@ -20,7 +20,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 
 import config
 from data import store, tennis_api
-from services import predictor, publisher
+from services import heartbeat, predictor, publisher
 
 logging.basicConfig(format="%(asctime)s | %(levelname)s | %(name)s | %(message)s", level=logging.INFO)
 logger = logging.getLogger("leo")
@@ -367,6 +367,7 @@ async def log_update(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         text = (msg.text if msg else "") or ""
         logger.info("UPDATE from %s (%s): %s", getattr(u, "username", None), getattr(u, "id", None), text[:120])
         store.log("info", f"update user={getattr(u,'id',None)} text={text[:200]}", "bot")
+        heartbeat.note_update(getattr(u, "id", None), text)
     except Exception:
         pass
 
@@ -390,6 +391,7 @@ async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     logger.exception("خطأ غير متوقع", exc_info=context.error)
     store.log("error", f"{type(context.error).__name__}: {context.error}", "bot")
+    heartbeat.note_error(f"{type(context.error).__name__}: {context.error}")
 
 
 def build_application() -> Application:
@@ -443,6 +445,7 @@ def main() -> None:
     except Exception as exc:
         logger.warning("مزامنة الكود الترويجي: %s", exc)
     assert_single_poller()
+    heartbeat.start()
     store.log("info", "بدء تشغيل البوت", "bot")
     app = build_application()
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)

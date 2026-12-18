@@ -3,7 +3,10 @@ name: LEO PREDICT bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */3 * * *"     # كل ٣ ساعات — كل تشغيل بيغطي ~٥ ساعات و٥٠ دقيقة
+    - cron: "0 */3 * * *"
+
+permissions:
+  contents: write
 
 concurrency:
   group: leo-bot
@@ -47,4 +50,5 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           DATABASE_PATH: data/leo.db
           LEO_MODE: bot
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: timeout 21000 python bot.py || true

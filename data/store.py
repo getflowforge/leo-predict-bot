@@ -400,3 +400,49 @@ def sync_env_promo(code: str, active: bool, value: float) -> None:
                    VALUES(?,?,?,?,0,'','',NULL,0,?,?)""",
                 (code, "percent", value, 1 if active else 0, "من متغيرات البيئة", now_utc()),
             )
+
+
+def accuracy_report(sport: Optional[str] = None, limit: int = 200) -> Dict[str, Any]:
+    """مقارنة التوقعات المنشورة بالنتائج الفعلية المخزنة (بدون أي تقدير)."""
+    q = """
+    SELECT p.id, p.sport, p.league_name, p.home_name, p.away_name, p.kickoff,
+           p.p_home, p.p_draw, p.p_away, p.pick, p.pick_confidence, p.published_at,
+           f.home_goals, f.away_goals, f.status
+    FROM predictions p
+    JOIN fixtures f ON f.id = p.fixture_id
+    WHERE p.status = 'published'
+    """
+    args: List[Any] = []
+    if sport:
+        q += " AND p.sport = ?"
+        args.append(sport)
+    q += " ORDER BY p.kickoff DESC LIMIT ?"
+    args.append(limit)
+    with connect() as con:
+        rows = [dict(r) for r in con.execute(q, args).fetchall()]
+
+    items = []
+    hits = 0
+    graded = 0
+    for r in rows:
+        actual = None
+        if r["home_goals"] is not None and r["away_goals"] is not None:
+            if r["home_goals"] > r["away_goals"]:
+                actual = "home"
+            elif r["home_goals"] < r["away_goals"]:
+                actual = "away"
+            else:
+                actual = "draw"
+        hit = None
+        if actual:
+            graded += 1
+            hit = r["pick"] == actual
+            hits += 1 if hit else 0
+        items.append({**r, "actual": actual, "hit": hit})
+    return {
+        "items": items,
+        "graded": graded,
+        "hits": hits,
+        "accuracy": (hits / graded) if graded else None,
+        "pending": len(items) - graded,
+    }

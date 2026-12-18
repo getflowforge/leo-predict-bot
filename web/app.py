@@ -55,7 +55,7 @@ LAYOUT = """<!doctype html><html lang="ar"><head><meta charset="utf-8">
 <title>LEO PREDICT — لوحة التحكم</title><style>{{ css }}</style></head><body>
 <header><h1>LEO PREDICT</h1>
 <nav><a href="{{ url_for('index') }}">نظرة عامة</a><a href="{{ url_for('predictions') }}">التوقعات</a>
-<a href="{{ url_for('settings_page') }}">الإعدادات</a><a href="{{ url_for('promo_page') }}">الأكواد</a>
+<a href="{{ url_for('accuracy_page') }}">الدقة</a><a href="{{ url_for('settings_page') }}">الإعدادات</a><a href="{{ url_for('promo_page') }}">الأكواد</a>
 <a href="{{ url_for('logs_page') }}">السجلات</a></nav></header>
 <main>{{ body|safe }}</main></body></html>"""
 
@@ -184,6 +184,37 @@ def publish_one(pred_id: int):
     return redirect(url_for("predictions"))
 
 
+@app.route("/accuracy")
+@login_required
+def accuracy_page():
+    sport = request.args.get("sport") or None
+    report = store.accuracy_report(sport=sport)
+    rows = ""
+    for r in report["items"][:100]:
+        actual_map = {"home": "فوز الأرض", "draw": "تعادل", "away": "فوز الضيف", None: "لم تُلعب"}
+        pick_map = {"home": "فوز الأرض", "draw": "تعادل", "away": "فوز الضيف"}
+        hit = "✅" if r["hit"] else ("⏳" if r["hit"] is None else "❌")
+        score = f"{r['home_goals']}-{r['away_goals']}" if r["home_goals"] is not None else "—"
+        rows += (
+            f"<tr><td>{r['sport']}</td><td>{r['home_name']} × {r['away_name']}</td>"
+            f"<td>{pick_map.get(r['pick'], r['pick'])} ({(r['pick_confidence'] or 0)*100:.0f}%)</td>"
+            f"<td>{score}</td><td>{actual_map.get(r['actual'], '—')}</td><td>{hit}</td></tr>"
+        )
+    acc = report["accuracy"]
+    body = f"""<div class="grid">
+      <div class="card"><h3>دقة التوقعات المنشورة</h3><div class="big">{f"{acc*100:.1f}%" if acc is not None else "—"}</div>
+        <div class="small">{report['hits']} صح من {report['graded']} مباراة انتهت · {report['pending']} لسه</div></div>
+      <div class="card"><h3>فلتر</h3>
+        <div class="row"><a class="btn" href="{url_for('accuracy_page')}">الكل</a>
+        <a class="btn" href="{url_for('accuracy_page', sport='football')}">كورة</a>
+        <a class="btn" href="{url_for('accuracy_page', sport='tennis')}">تنس</a></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>التفاصيل</h3>
+    <table><tr><th>الرياضة</th><th>المباراة</th><th>التوقع</th><th>النتيجة</th><th>الفعلي</th><th></th></tr>
+    {rows or '<tr><td colspan="6">مفيش توقعات منشورة لسه</td></tr>'}</table></div>"""
+    return render(body)
+
+
 @app.route("/settings", methods=["GET", "POST"])
 @login_required
 def settings_page():
@@ -191,13 +222,21 @@ def settings_page():
         store.set_setting("publish_enabled", "1" if request.form.get("publish_enabled") else "0")
         store.set_setting("auto_publish_enabled", "1" if request.form.get("auto_publish_enabled") else "0")
         store.set_setting("review_required", "1" if request.form.get("review_required") else "0")
+        store.set_setting("sport_filter", request.form.get("sport_filter", "both"))
         flash("تم الحفظ")
         return redirect(url_for("settings_page"))
     p = store.get_setting("publish_enabled", "0") == "1"
     a = store.get_setting("auto_publish_enabled", "0") == "1"
     r = store.get_setting("review_required", "1") == "1"
+    sf = store.get_setting("sport_filter", "both")
     body = f"""<div class="card"><h3>إعدادات النشر</h3>
     <form method="post">
+      <p><label>الرياضة:
+        <select name="sport_filter">
+          <option value="both" {'selected' if sf == 'both' else ''}>كورة + تنس</option>
+          <option value="football" {'selected' if sf == 'football' else ''}>كورة قدم</option>
+          <option value="tennis" {'selected' if sf == 'tennis' else ''}>تنس</option>
+        </select></label></p>
       <p><label><input type="checkbox" name="publish_enabled" {'checked' if p else ''}> النشر مفتوح</label></p>
       <p><label><input type="checkbox" name="auto_publish_enabled" {'checked' if a else ''}> النشر التلقائي اليومي ({config.AUTO_PUBLISH_HOUR:02d}:{config.AUTO_PUBLISH_MINUTE:02d} بتوقيت {config.TZ_NAME})</label></p>
       <p><label><input type="checkbox" name="review_required" {'checked' if r else ''}> مراجعة قبل النشر</label></p>
