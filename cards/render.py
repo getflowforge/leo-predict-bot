@@ -154,6 +154,27 @@ def draw_gold_text(base: Image.Image, xy, text, font, anchor="la"):
     base.paste(gold_layer, (0, 0), mask)
 
 
+def draw_gold_text_ltr(base: Image.Image, xy, text, font, anchor="la"):
+    """نص ذهبي باتجاه LTR — للسطور المختلطة (عربي + كود لاتيني + نسبة)."""
+    mask = Image.new("L", base.size, 0)
+    d = ImageDraw.Draw(mask)
+    kwargs = {"font": font, "fill": 255, "anchor": anchor}
+    if _HAS_RAQM:
+        kwargs["direction"] = "ltr"
+        kwargs["language"] = "ar"
+    try:
+        d.text(xy, text, **kwargs)
+    except TypeError:
+        d.text(xy, text, font=font, fill=255, anchor=anchor)
+    bbox = mask.getbbox()
+    if not bbox:
+        return
+    grad = _gold_gradient((bbox[2] - bbox[0], bbox[3] - bbox[1]))
+    gold_layer = Image.new("RGB", base.size, (0, 0, 0))
+    gold_layer.paste(grad, (bbox[0], bbox[1]))
+    base.paste(gold_layer, (0, 0), mask)
+
+
 def _rounded_rect(draw, box, radius, fill=None, outline=None, width=1):
     draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
@@ -351,8 +372,8 @@ def render_football_card(
     # ملاحظة البيانات + التاريخ
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text(img, (W // 2, 1198 + _i * 40), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
-    draw_text(d, (W // 2, 1282), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
+            draw_gold_text_ltr(img, (W // 2, 1196 + _i * 44), _line, _font("Tajawal-Bold.ttf", 30), anchor="ma")
+    draw_text(d, (W // 2, 1300), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
@@ -448,7 +469,7 @@ def render_tennis_card(
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text(img, (W // 2, 1202 + _i * 40), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
+            draw_gold_text_ltr(img, (W // 2, 1202 + _i * 44), _line, _font("Tajawal-Bold.ttf", 30), anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
