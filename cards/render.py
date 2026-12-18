@@ -191,6 +191,7 @@ def render_football_card(
     away_badge: Optional[bytes] = None,
     data_note: str = "",
     confidence_label: str = "",
+    promo_text: str = "",
 ) -> bytes:
     """كارت مباراة كورة: أسود + ذهبي، صاحب الأرض على الشمال."""
     img = Image.new("RGB", (W, H), BG)
@@ -274,6 +275,9 @@ def render_football_card(
 
     # ملاحظة البيانات + التاريخ
     draw_text(d, (W // 2, 1240), ar(data_note), _font("Tajawal-Regular.ttf", 24), (120, 122, 128), anchor="ma")
+    if promo_text:
+        for _i, _line in enumerate(promo_text.split("\n")):
+            draw_gold_text(img, (W // 2, 1176 + _i * 38), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
     draw_text(d, (W // 2, 1282), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
 
     buf = io.BytesIO()
@@ -294,6 +298,7 @@ def render_tennis_card(
     a_badge: Optional[bytes] = None,
     b_badge: Optional[bytes] = None,
     data_note: str = "",
+    promo_text: str = "",
 ) -> bytes:
     """كارت تنس: نفس الهوية (أسود + ذهبي)، اللاعب الأول على الشمال."""
     img = Image.new("RGB", (W, H), BG)
@@ -349,6 +354,9 @@ def render_tennis_card(
     _rounded_rect(d, [120, 1120, W - 120, 1204], 20, fill=(16, 15, 12), outline=(60, 50, 20), width=1)
     draw_text(d, (W // 2, 1162), ar(f"تصنيف إيلو {elo_a:.0f} — {elo_b:.0f}"),
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
+    if promo_text:
+        for _i, _line in enumerate(promo_text.split("\n")):
+            draw_gold_text(img, (W // 2, 1180 + _i * 38), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
     if data_note:
         draw_text(d, (W // 2, 1250), ar(data_note), _font("Tajawal-Regular.ttf", 24), (110, 112, 118), anchor="ma")
 

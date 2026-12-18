@@ -70,6 +70,15 @@ def caption_for(pred: Dict[str, Any]) -> str:
         f"البيانات: {pred.get('data_note') or 'نموذج إحصائي'}",
         "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
     ]
+    try:
+        from services import promo
+
+        line = promo.short_line()
+        if line:
+            lines.append("")
+            lines.append(line)
+    except Exception:
+        pass
     return "\n".join(lines)
 
 
@@ -100,6 +109,13 @@ def build_card(pred: Dict[str, Any]) -> str:
     fixture = store.get_fixture(pred.get("fixture_id")) or {}
     home_badge = logos.football_logo(fixture.get("home_id")) if pred.get("sport") == "football" else None
     away_badge = logos.football_logo(fixture.get("away_id")) if pred.get("sport") == "football" else None
+    try:
+        from services import promo
+
+        promo_text = promo.card_line()
+    except Exception:
+        promo_text = ""
+
     if pred.get("sport") == "tennis":
         elo_a, elo_b = _tennis_elos(pred.get("home_name", ""), pred.get("away_name", ""))
         png = render_tennis_card(
@@ -110,6 +126,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             match_time_text=_kickoff_text(pred.get("kickoff")),
             probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
             elo_a=elo_a or 0, elo_b=elo_b or 0,
+            promo_text=promo_text,
         )
     else:
         png = render_football_card(
@@ -123,6 +140,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             home_badge=home_badge,
             away_badge=away_badge,
             data_note=pred.get("data_note") or "",
+            promo_text=promo_text,
         )
     with open(path, "wb") as fh:
         fh.write(png)

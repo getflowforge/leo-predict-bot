@@ -468,7 +468,7 @@ def _save_settings(state: Dict[str, Any]) -> bool:
 
 def settings_panel(state: Dict[str, Any]) -> InlineKeyboardMarkup:
     on_off = lambda v: "🟢 مفتوح" if v == "1" else "🔴 متوقف"
-    promo = "🟢 مفعّل" if state["promo_active"] else "🔴 موقوف"
+    promo = ("🟢 " + (config.PROMO_CODE or "")) if state["promo_active"] else ("🔴 " + (config.PROMO_CODE or ""))
     rows = [
         [InlineKeyboardButton(f"النشر التلقائي: {on_off(state['auto_publish_enabled'])}", callback_data="set:auto")],
         [InlineKeyboardButton(f"النشر الأساسي: {on_off(state['publish_enabled'])}", callback_data="set:publish")],
@@ -484,12 +484,13 @@ def settings_panel(state: Dict[str, Any]) -> InlineKeyboardMarkup:
 
 
 def settings_text(state: Dict[str, Any]) -> str:
+    from services import promo
     sport = {"both": "كورة + تنس", "football": "كورة بس", "tennis": "تنس بس"}.get(state["sport_filter"], "كورة + تنس")
     return (
         "⚙️ <b>إعدادات LEO PREDICT</b>\n\n"
         f"النشر التلقائي: <b>{'مفتوح' if state['auto_publish_enabled'] == '1' else 'متوقف'}</b>\n"
         f"النشر الأساسي: <b>{'مفتوح' if state['publish_enabled'] == '1' else 'متوقف'}</b>\n"
-        f"كود {config.PROMO_CODE}: <b>{'مفعّل' if state['promo_active'] else 'موقوف'}</b>\n"
+        f"{html.escape(promo.settings_line())}\n"
         f"الرياضة: <b>{sport}</b>\n\n"
         "أي تغيير بيتحفظ في الريبو والبوت بيطبّقه في الدورة الجاية (خلال دقيقة)."
     )
