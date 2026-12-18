@@ -353,6 +353,18 @@ async def admin_promo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await update.message.reply_text("استخدم: /promo list أو /promo new CODE 20")
 
 
+async def log_update(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """يسجل كل رسالة داخلة (مين + إيه) في اللوج وقاعدة البيانات — إثبات تشغيل حقيقي."""
+    try:
+        u = update.effective_user
+        msg = update.effective_message
+        text = (msg.text if msg else "") or ""
+        logger.info("UPDATE from %s (%s): %s", getattr(u, "username", None), getattr(u, "id", None), text[:120])
+        store.log("info", f"update user={getattr(u,'id',None)} text={text[:200]}", "bot")
+    except Exception:
+        pass
+
+
 async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = update.message.text or ""
     if text == "📅 مباريات اليوم":
@@ -378,6 +390,7 @@ def build_application() -> Application:
     if not config.BOT_TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN غير مضبوط")
     app = Application.builder().token(config.BOT_TOKEN).build()
+    app.add_handler(MessageHandler(filters.ALL, log_update), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(CommandHandler("today", today))

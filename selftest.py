@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import traceback
 
 import requests
@@ -37,9 +38,18 @@ def check(name: str, fn) -> bool:
 def telegram_check() -> str:
     if not config.BOT_TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN مش موجود في البيئة")
-    resp = requests.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getMe", timeout=30).json()
-    if not resp.get("ok"):
-        raise RuntimeError(f"getMe فشل: {resp.get('description')}")
+    last = None
+    for attempt in range(3):
+        try:
+            resp = requests.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getMe", timeout=30).json()
+            if resp.get("ok"):
+                me = resp["result"]
+                return f"@{me['username']} (id={me['id']})"
+            last = resp.get("description")
+        except Exception as exc:
+            last = f"{type(exc).__name__}: {exc}"
+        time.sleep(3)
+    raise RuntimeError(f"getMe فشل بعد 3 محاولات: {last}")
     me = resp["result"]
     return f"@{me['username']} (id={me['id']})"
 
