@@ -384,9 +384,9 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             caption = (
                 f"👑 <b>LEO PREDICT</b> — {html.escape(result['league_name'])}\n"
                 f"<b>{html.escape(result['home_name'])} × {html.escape(result['away_name'])}</b>\n\n"
-                f"فوز صاحب الأرض: <b>{probs['home']*100:.0f}%</b> · تعادل: <b>{probs['draw']*100:.0f}%</b> · "
-                f"فوز الضيف: <b>{probs['away']*100:.0f}%</b>\n"
-                f"التوقع: <b>{html.escape(pick_label)}</b> ({probs[pick]*100:.0f}%)\n"
+                f"فوز صاحب الأرض: <b>\u200e{probs['home']*100:.0f}%\u200e</b> · تعادل: <b>\u200e{probs['draw']*100:.0f}%\u200e</b> · "
+                f"فوز الضيف: <b>\u200e{probs['away']*100:.0f}%\u200e</b>\n"
+                f"التوقع: <b>{html.escape(pick_label)}</b> (\u200e{probs[pick]*100:.0f}%\u200e)\n"
                 f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}"
             )
             await send_prediction_card(update, card_path, caption)

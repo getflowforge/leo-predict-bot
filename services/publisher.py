@@ -47,7 +47,8 @@ def _kickoff_text(iso: Optional[str]) -> str:
 
 
 def _fmt_pct(value: Optional[float]) -> str:
-    return f"{round((value or 0) * 100)}%"
+    """نسبة مئوية بعلامات LTR عشان تليجرام ما يقلبهاش في سياق عربي."""
+    return f"\u200e{round((value or 0) * 100)}%\u200e"
 
 
 def _pick_label(pick: str, home: str, away: str) -> str:

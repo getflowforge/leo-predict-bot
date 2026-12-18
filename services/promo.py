@@ -32,7 +32,7 @@ def short_line() -> str:
         return ""
     v = value()
     if v:
-        return f"🎟️ كود الخصم: {code()} — خصم {v:.0f}%"
+        return f"🎟️ كود الخصم: {code()} — خصم \u200e{v:.0f}%\u200e"
     return f"🎟️ كود الخصم: {code()}"
 
 
