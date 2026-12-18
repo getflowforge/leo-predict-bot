@@ -1,19 +1,19 @@
 {
- "ts": "2026-12-18T05:58:29.550487+00:00",
- "started_at": "2026-12-18T05:54:16.809532+00:00",
- "uptime_minutes": 4.2,
- "updates_received": 2,
- "last_update_at": "2026-12-18T05:57:33.576211+00:00",
- "last_update_text": "📊 حالة البوت",
+ "ts": "2026-12-18T06:01:21.519250+00:00",
+ "started_at": "2026-12-18T06:01:13.561579+00:00",
+ "uptime_minutes": 0.1,
+ "updates_received": 1,
+ "last_update_at": "2026-12-18T06:01:15.455521+00:00",
+ "last_update_text": "📈 أرقام الباكست",
  "last_error": null,
  "fixtures": {
-  "football": 8084
+  "football": 6178
  },
  "predictions": {
-  "draft": 15
+  "draft": 1
  },
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 19
+ "api_requests_today": 3
 }
