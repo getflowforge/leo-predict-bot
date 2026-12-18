@@ -133,5 +133,5 @@ def _loop(interval_seconds: int = 300) -> None:
         time.sleep(interval_seconds)
 
 
-def start() -> None:
-    threading.Thread(target=_loop, name="heartbeat", daemon=True).start()
+def start(interval_seconds: int = 60) -> None:
+    threading.Thread(target=_loop, args=(interval_seconds,), name="heartbeat", daemon=True).start()

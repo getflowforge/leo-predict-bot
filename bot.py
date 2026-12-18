@@ -95,10 +95,18 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def today(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     day = _now().strftime("%Y-%m-%d")
-    preds = [p for p in store.predictions_by_status(None, limit=200) if (p.get("kickoff") or "")[:10] == day]
+    preds = [p for p in store.predictions_by_status(None, limit=300) if (p.get("kickoff") or "")[:10] == day]
     if not preds:
-        result = predictor.build_for_date(day)
-        preds = [p for p in store.predictions_by_status(None, limit=200) if (p.get("kickoff") or "")[:10] == day]
+        await update.message.reply_text("⏳ بجيب مباريات النهاردة من المصدر... ثانية واحدة.")
+        await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+        try:
+            import asyncio
+
+            result = await asyncio.to_thread(predictor.build_for_date, day)
+        except Exception as exc:  # pragma: no cover
+            await update.message.reply_text(f"تعذّر جلب مباريات اليوم: {exc}")
+            return
+        preds = [p for p in store.predictions_by_status(None, limit=300) if (p.get("kickoff") or "")[:10] == day]
         if not preds:
             await update.message.reply_text(
                 "📅 <b>مباريات النهاردة</b>\n\n"
@@ -109,12 +117,15 @@ async def today(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             )
             return
 
-    lines = [f"📅 <b>مباريات {day}</b>\n"]
+    lines = [f"📅 <b>مباريات {day}</b> — {len(preds)} توقع\n"]
     for p in preds[:12]:
         lines.append(
             f"• {html.escape(p['home_name'])} × {html.escape(p['away_name'])} — {_fixture_time_text(p.get('kickoff'))}\n"
             f"   {round(p['p_home']*100)}% / {round(p['p_draw']*100)}% / {round(p['p_away']*100)}%"
+            f" · {html.escape((p.get('league_name') or '')[:28])}"
         )
+    if len(preds) > 12:
+        lines.append(f"\n+{len(preds)-12} مباراة تانية")
     lines.append("\nللتحليل الكامل بالكارت: /football")
     await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
 
@@ -438,6 +449,21 @@ def assert_single_poller() -> None:
         raise SystemExit("نسخة poller تانية شغالة على نفس التوكن (409 Conflict) — البوت هيتوقف هنا.")
 
 
+def _prefetch_today() -> None:
+    """يجهّز مباريات اليوم في الخلفية عند التشغيل عشان /today ترد فورًا."""
+    import threading
+
+    def worker() -> None:
+        try:
+            day = _now().strftime("%Y-%m-%d")
+            res = predictor.build_for_date(day)
+            logger.info("prefetch %s: %s", day, res)
+        except Exception as exc:  # pragma: no cover
+            logger.warning("prefetch failed: %s", exc)
+
+    threading.Thread(target=worker, name="prefetch", daemon=True).start()
+
+
 def main() -> None:
     store.init_db()
     try:
@@ -445,7 +471,8 @@ def main() -> None:
     except Exception as exc:
         logger.warning("مزامنة الكود الترويجي: %s", exc)
     assert_single_poller()
-    heartbeat.start()
+    heartbeat.start(interval_seconds=60)
+    _prefetch_today()
     store.log("info", "بدء تشغيل البوت", "bot")
     app = build_application()
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
