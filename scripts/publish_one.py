@@ -22,6 +22,10 @@ def main() -> int:
 
     preds = [p for p in store.predictions_by_status(None, limit=400) if (p.get("kickoff") or "")[:10] == day]
     if not preds:
+        loaded = predictor._load_today_from_repo(day)
+        print("loaded from repo cache:", loaded)
+        preds = [p for p in store.predictions_by_status(None, limit=400) if (p.get("kickoff") or "")[:10] == day]
+    if not preds:
         res = predictor.build_for_date(day)
         preds = [p for p in store.predictions_by_status(None, limit=400) if (p.get("kickoff") or "")[:10] == day]
         print("build_for_date:", res)
