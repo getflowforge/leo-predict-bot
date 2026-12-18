@@ -57,6 +57,13 @@ def ar(text: str) -> str:
         return text
 
 
+def _font_for(text: str, name: str, size: int) -> ImageFont.FreeTypeFont:
+    """لو raqm مش متاح، الخط لازم يحتوي أشكال العرض العربية وإلا الحروف هتطلع مقطّعة."""
+    if not _HAS_RAQM and _is_arabic(text) and "Amiri" not in name:
+        name = "Amiri-Bold.ttf"
+    return _font(name, size)
+
+
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
     path = os.path.join(FONT_DIR, name)
     kwargs = {}
@@ -98,15 +105,31 @@ def _text_mask(draw_size, text, font, anchor="la"):
     return mask
 
 
+def _is_arabic(text: str) -> bool:
+    return any("\u0600" <= ch <= "\u06FF" for ch in text or "")
+
+
+def _draw_text(draw, xy, text, font, fill=TEXT, anchor="la"):
+    """رسم نص مع فرض اتجاه RTL واللغة العربية لما raqm متاح."""
+    kwargs = {"font": font, "fill": fill, "anchor": anchor}
+    if _HAS_RAQM and _is_arabic(text):
+        kwargs["direction"] = "rtl"
+        kwargs["language"] = "ar"
+    try:
+        draw.text(xy, text, **kwargs)
+    except TypeError:  # نسخة Pillow بدون دعم direction
+        draw.text(xy, text, font=font, fill=fill, anchor=anchor)
+
+
 def draw_text(draw, xy, text, font, fill=TEXT, anchor="la"):
-    draw.text(xy, text, font=font, fill=fill, anchor=anchor)
+    _draw_text(draw, xy, text, font, fill, anchor)
 
 
 def draw_gold_text(base: Image.Image, xy, text, font, anchor="la"):
-    """نص بتدرّج ذهبي معدني."""
+    """نص بتدرّج ذهبي معدني (مع اتجاه RTL للعربي)."""
     mask = Image.new("L", base.size, 0)
     d = ImageDraw.Draw(mask)
-    d.text(xy, text, font=font, fill=255, anchor=anchor)
+    _draw_text(d, xy, text, font, 255, anchor)
     bbox = mask.getbbox()
     if not bbox:
         return
@@ -144,9 +167,15 @@ def _badge(img: Image.Image, badge_bytes: Optional[bytes], center: Tuple[int, in
     d = ImageDraw.Draw(img)
     r = size // 2
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(24, 24, 28), outline=GOLD_DARK, width=3)
-    letter = (label or "?")[:1]
-    f = _font("Tajawal-Bold.ttf", int(size * 0.5))
-    d.text((cx, cy), letter, font=f, fill=GOLD, anchor="mm")
+    latin = [ch for ch in (label or "") if ch.isascii() and ch.isalpha()]
+    if latin:
+        f = _font("Tajawal-Bold.ttf", int(size * 0.5))
+        d.text((cx, cy), latin[0].upper(), font=f, fill=GOLD, anchor="mm")
+    else:
+        r2 = size * 0.26
+        d.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], outline=GOLD, width=4)
+        d.arc([cx - r2 * 0.55, cy - r2, cx + r2 * 0.55, cy + r2], 90, 270, fill=GOLD, width=4)
+        d.arc([cx - r2, cy - r2 * 0.55, cx + r2, cy + r2 * 0.55], 180, 360, fill=GOLD, width=3)
 
 
 def render_football_card(
@@ -205,13 +234,13 @@ def render_football_card(
 
     hf = _fit_font(ar(home_name), "Tajawal-Bold.ttf", 42, 26, 360)
     af = _fit_font(ar(away_name), "Tajawal-Bold.ttf", 42, 26, 360)
-    draw_text(d, (215, 630), ar(home_name), hf, TEXT, anchor="ma")
-    draw_text(d, (W - 215, 630), ar(away_name), af, TEXT, anchor="ma")
-    draw_text(d, (215, 664), ar("صاحب الأرض"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
-    draw_text(d, (W - 215, 664), ar("الضيف"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
+    draw_text(d, (215, 620), ar(home_name), hf, TEXT, anchor="ma")
+    draw_text(d, (W - 215, 620), ar(away_name), af, TEXT, anchor="ma")
+    draw_text(d, (215, 676), ar("صاحب الأرض"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
+    draw_text(d, (W - 215, 676), ar("الضيف"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
     for cx, val in ((215, lambda_home), (W - 215, lambda_away)):
-        _rounded_rect(d, [cx - 84, 694, cx + 84, 744], 18, fill=(18, 16, 10), outline=(70, 58, 24), width=1)
-        draw_text(d, (cx, 719), f"xG {val:.2f}", _font("Tajawal-Bold.ttf", 26), GOLD_LIGHT, anchor="mm")
+        _rounded_rect(d, [cx - 84, 706, cx + 84, 756], 18, fill=(18, 16, 10), outline=(70, 58, 24), width=1)
+        draw_text(d, (cx, 731), f"xG {val:.2f}", _font("Tajawal-Bold.ttf", 26), GOLD_LIGHT, anchor="mm")
 
     # VS
     _rounded_rect(d, [W // 2 - 46, 500, W // 2 + 46, 576], 38, fill=(18, 16, 8), outline=GOLD_DARK, width=2)
@@ -318,7 +347,7 @@ def render_tennis_card(
             d = ImageDraw.Draw(img)
 
     _rounded_rect(d, [120, 1120, W - 120, 1204], 20, fill=(16, 15, 12), outline=(60, 50, 20), width=1)
-    draw_text(d, (W // 2, 1162), ar(f"تصنيف إيلو: {player_a} {elo_a:.0f} — {player_b} {elo_b:.0f}"),
+    draw_text(d, (W // 2, 1162), ar(f"تصنيف إيلو {elo_a:.0f} — {elo_b:.0f}"),
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
     if data_note:
         draw_text(d, (W // 2, 1250), ar(data_note), _font("Tajawal-Regular.ttf", 24), (110, 112, 118), anchor="ma")
