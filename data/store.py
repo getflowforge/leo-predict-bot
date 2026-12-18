@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS predictions (
     published_at TEXT,
     channel_message_id INTEGER,
     card_path TEXT,
+    actual TEXT,            -- home | draw | away (من النتيجة الفعلية)
+    hit INTEGER,            -- 1 صح · 0 غلط · NULL لسه
+    resolved_at TEXT,       -- وقت الحسم
     UNIQUE(fixture_id)
 );
 
@@ -128,9 +131,24 @@ def connect():
         con.close()
 
 
+def _migrate() -> None:
+    """إضافة أعمدة جديدة لقواعد موجودة (آمنة لو موجودة بالفعل)."""
+    with connect() as con:
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(predictions)").fetchall()}
+        for col, ddl in (
+            ("actual", "ALTER TABLE predictions ADD COLUMN actual TEXT"),
+            ("hit", "ALTER TABLE predictions ADD COLUMN hit INTEGER"),
+            ("resolved_at", "ALTER TABLE predictions ADD COLUMN resolved_at TEXT"),
+        ):
+            if col not in cols:
+                con.execute(ddl)
+
+
 def init_db() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+    _migrate()
+    with connect() as con:
         for key, value in (
             ("publish_enabled", "0"),
             ("auto_publish_enabled", "0"),
@@ -412,12 +430,12 @@ def sync_env_promo(code: str, active: bool, value: float) -> None:
 def accuracy_report(sport: Optional[str] = None, limit: int = 200) -> Dict[str, Any]:
     """مقارنة التوقعات المنشورة بالنتائج الفعلية المخزنة (بدون أي تقدير)."""
     q = """
-    SELECT p.id, p.sport, p.league_name, p.home_name, p.away_name, p.kickoff,
+    SELECT p.id, p.fixture_id, p.sport, p.league_name, p.home_name, p.away_name, p.kickoff,
            p.p_home, p.p_draw, p.p_away, p.pick, p.pick_confidence, p.published_at,
            f.home_goals, f.away_goals, f.status
     FROM predictions p
     JOIN fixtures f ON f.id = p.fixture_id
-    WHERE p.status = 'published'
+    WHERE p.status IN ('published','resolved')
     """
     args: List[Any] = []
     if sport:
@@ -471,3 +489,64 @@ def mark_published_db(fixture_id: str, message_id: Optional[int] = None, channel
             "INSERT OR IGNORE INTO published(fixture_id, published_at, message_id, channel) VALUES(?,?,?,?)",
             (fixture_id, now_utc(), message_id, channel),
         )
+
+
+def resolve_predictions() -> int:
+    """يحسم كل توقع منشور نتيجته الفعلية معروفة: status=resolved + hit + resolved_at.
+
+    يستخدم نتائج حقيقية موجودة على صف المباراة (home_goals/away_goals) — مفيش تقدير.
+    """
+    q = """
+    SELECT p.id, p.pick, f.home_goals, f.away_goals, f.status
+    FROM predictions p JOIN fixtures f ON f.id = p.fixture_id
+    WHERE p.status IN ('published','approved') AND p.hit IS NULL
+      AND f.home_goals IS NOT NULL AND f.away_goals IS NOT NULL
+    """
+    n = 0
+    with connect() as con:
+        rows = con.execute(q).fetchall()
+        for r in rows:
+            hg, ag = r["home_goals"], r["away_goals"]
+            actual = "home" if hg > ag else ("away" if hg < ag else "draw")
+            hit = 1 if r["pick"] == actual else 0
+            con.execute(
+                "UPDATE predictions SET status='resolved', actual=?, hit=?, resolved_at=? WHERE id=?",
+                (actual, hit, now_utc(), r["id"]),
+            )
+            n += 1
+    return n
+
+
+def write_predictions_log(limit: int = 100) -> Dict[str, Any]:
+    """يكتب سجل التوقعات (منشورة + محسومة) مع الدقة في الريبو عشان اللوحة تعرضه."""
+    report = accuracy_report(limit=limit)
+    payload = {
+        "updated_at": now_utc(),
+        "graded": report["graded"],
+        "hits": report["hits"],
+        "accuracy": report["accuracy"],
+        "pending": report["pending"],
+        "items": [
+            {
+                "fixture_id": i.get("fixture_id") if isinstance(i, dict) else None,
+                "league": i["league_name"],
+                "home_name": i["home_name"],
+                "away_name": i["away_name"],
+                "kickoff": i["kickoff"],
+                "pick": i["pick"],
+                "actual": i["actual"],
+                "hit": i["hit"],
+                "home_goals": i["home_goals"],
+                "away_goals": i["away_goals"],
+                "status": i["status"],
+            }
+            for i in report["items"]
+        ],
+    }
+    try:
+        from services import repo_state
+
+        repo_state.write_json("data/predictions_log.json", payload, "predictions log")
+    except Exception:
+        pass
+    return payload

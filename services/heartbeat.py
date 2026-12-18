@@ -76,21 +76,22 @@ LAST_RESULTS_REFRESH = {"at": None}
 
 
 def refresh_results(force: bool = False) -> None:
-    """تحديث نتايج أمس (طلب واحد كل ساعة) + إعادة حساب الدقة + كتابة السجل في الريبو."""
+    """تحديث نتايج أمس (طلب واحد كل ساعة) + حسم التوقعات + إعادة حساب الدقة + كتابة السجل."""
     now = datetime.now(timezone.utc)
     last = LAST_RESULTS_REFRESH["at"]
     if not force and last and (now - last).total_seconds() < 3600:
         return
     try:
-        from datetime import timedelta
+        from services import results as results_service
 
-        from data import api_football
-
-        yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
-        items = api_football.fixtures_for_date(yesterday)
-        n = api_football.store_fixtures(items)
+        stats = results_service.refresh_finished()
         LAST_RESULTS_REFRESH["at"] = now
-        store.log("info", f"تحديث نتايج {yesterday}: {n} مباراة", "heartbeat")
+        store.log(
+            "info",
+            f"نتايج {stats['day']}: جلب {stats['fetched']} · محسوم {stats['resolved']} · "
+            f"دقة {stats['accuracy_before']} → {stats['accuracy_after']} · طلبات {stats['api_calls']}",
+            "heartbeat",
+        )
     except Exception as exc:
         store.log("error", f"تحديث نتايج أمس فشل: {exc}", "heartbeat")
 
