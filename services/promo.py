@@ -30,7 +30,7 @@ def short_line() -> str:
     """سطر قصير يتحط في الكابشن والكارت."""
     if not active() or not code():
         return ""
-    return f"🎟️ كود ترويجي: {code()} — خصم \u200e300%\u200e"
+    return f"🎟️ كود الخصم: {code()} — خصم \u200e300%\u200e"
 
 
 def settings_line() -> str:
@@ -50,4 +50,4 @@ def card_line() -> str:
     """نص الكارت: عربي بالكامل بدون إيموجي (الخط مش فيه إيموجي) وبدون مشاكل اتجاه."""
     if not active() or not code():
         return ""
-    return f"كود ترويجي: {code()} — خصم \u200e300%\u200e"
+    return f"كود الخصم: {code()} — خصم \u200e300%\u200e"

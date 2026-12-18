@@ -59,7 +59,7 @@ def football_card() -> str:
         lambda_away=pred.get("lambda_away") or 0,
         home_badge=home_badge,
         away_badge=away_badge,
-        promo_text="كود ترويجي: LEO70 — خصم \u200e300%\u200e",
+        promo_text="كود الخصم: LEO70 — خصم \u200e300%\u200e",
     )
     print(
         "كورة:",
@@ -121,7 +121,7 @@ def tennis_card() -> str:
         elo_b=table.get(id_b).blended(None),
         a_badge=logos.player_photo(name_a),
         b_badge=logos.player_photo(name_b),
-        promo_text="كود ترويجي: LEO70 — خصم \u200e300%\u200e",
+        promo_text="كود الخصم: LEO70 — خصم \u200e300%\u200e",
     )
     print(
         "تنس:",
