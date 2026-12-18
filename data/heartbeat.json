@@ -1,7 +1,7 @@
 {
- "ts": "2026-12-18T06:04:32.585024+00:00",
+ "ts": "2026-12-18T06:05:35.796245+00:00",
  "started_at": "2026-12-18T06:01:13.561579+00:00",
- "uptime_minutes": 3.3,
+ "uptime_minutes": 4.4,
  "updates_received": 8,
  "last_update_at": "2026-12-18T06:04:04.759415+00:00",
  "last_update_text": "/analyze Luca castelnuovo vs marar sharipov",
@@ -15,5 +15,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 6
+ "api_requests_today": 7
 }
