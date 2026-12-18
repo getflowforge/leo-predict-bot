@@ -286,6 +286,7 @@ def render_football_card(
     data_note: str = "",
     confidence_label: str = "",
     promo_text: str = "",
+    no_stats: bool = False,
 ) -> bytes:
     """كارت مباراة كورة: أسود + ذهبي، صاحب الأرض على الشمال."""
     img = Image.new("RGB", (W, H), BG)
@@ -335,6 +336,21 @@ def render_football_card(
     draw_text(d, (W - 215, 620), ar(away_name), af, TEXT, anchor="ma")
     draw_text(d, (215, 676), ar("صاحب الأرض"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
     draw_text(d, (W - 215, 676), ar("الضيف"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
+    if no_stats:
+        note = ar("بيانات غير كافية — مفيش نسب لهذا الماتش")
+        nf = _fit_font(note, "Tajawal-Bold.ttf", 32, 20, 820)
+        nw = nf.getbbox(note)[2]
+        _rounded_rect(d, [W // 2 - nw // 2 - 34, 800, W // 2 + nw // 2 + 34, 872], 30,
+                      fill=(38, 26, 6), outline=(190, 140, 40), width=3)
+        draw_text(d, (W // 2, 836), note, nf, (255, 210, 120), anchor="mm")
+        if promo_text:
+            for _i, _line in enumerate(promo_text.split("\n")):
+                draw_gold_text(img, (W // 2, 1060 + _i * 48), ar(_line),
+                               _fit_font(_line, "Tajawal-Bold.ttf", 32, 18, 900), anchor="ma")
+        draw_text(d, (W // 2, 1300), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG", optimize=True)
+        return buf.getvalue()
     for cx, val in ((215, lambda_home), (W - 215, lambda_away)):
         _rounded_rect(d, [cx - 84, 706, cx + 84, 756], 18, fill=(18, 16, 10), outline=(70, 58, 24), width=1)
         draw_text(d, (cx, 731), f"xG {val:.2f}", _font("Tajawal-Bold.ttf", 26), GOLD_LIGHT, anchor="mm")

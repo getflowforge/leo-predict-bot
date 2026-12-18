@@ -76,6 +76,30 @@ def football_logo(team_id: Optional[str]) -> Optional[bytes]:
         return None
 
 
+def logo_from_url(url: Optional[str]) -> Optional[bytes]:
+    """شعار من رابط مباشر (المصدر الإضافي) مع كاش على الديسك."""
+    if not url:
+        return None
+    import hashlib
+
+    name = "url_" + hashlib.sha1(url.encode()).hexdigest()[:16] + ".png"
+    cached = _read_bytes(os.path.join(CACHE_BADGE_DIR, name))
+    if cached:
+        return cached
+    try:
+        resp = requests.get(url, timeout=25)
+        if resp.status_code != 200 or len(resp.content) < MIN_BYTES:
+            return None
+        try:
+            with open(os.path.join(CACHE_BADGE_DIR, name), "wb") as fh:
+                fh.write(resp.content)
+        except Exception:
+            pass
+        return resp.content
+    except Exception:
+        return None
+
+
 def repo_badge_count() -> int:
     try:
         return len([f for f in os.listdir(REPO_BADGE_DIR) if f.lower().endswith(".png")])

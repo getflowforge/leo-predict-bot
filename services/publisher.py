@@ -57,6 +57,10 @@ def _pick_label(pick: str, home: str, away: str) -> str:
     return {"home": f"فوز {home}", "draw": "تعادل", "away": f"فوز {away}"}.get(pick, pick)
 
 
+def _no_stats(pred: Dict[str, Any]) -> bool:
+    return pred.get("p_home") is None and pred.get("p_away") is None
+
+
 def caption_for(pred: Dict[str, Any]) -> str:
     """قالب الكابشن المعتمد من المستخدم — نفس الترتيب حرفيًا لكل كارت."""
     home_raw = pred.get("home_name") or ""
@@ -69,6 +73,17 @@ def caption_for(pred: Dict[str, Any]) -> str:
         f"{home} × {away}",
         "",
     ]
+    if _no_stats(pred):
+        lines.append("بيانات غير كافية — مفيش نسب لهذا الماتش")
+        try:
+            from services import promo
+
+            line = promo.short_line()
+            if line:
+                lines += ["", line]
+        except Exception:
+            pass
+        return "\n".join(lines)
     if is_tennis:
         lines += [
             f"فوز {home}: {_fmt_pct(pred.get('p_home'))}",
@@ -127,6 +142,16 @@ def build_card(pred: Dict[str, Any]) -> str:
     fixture = store.get_fixture(pred.get("fixture_id")) or {}
     home_badge = logos.football_logo(pred.get("home_id") or fixture.get("home_id")) if pred.get("sport") == "football" else None
     away_badge = logos.football_logo(pred.get("away_id") or fixture.get("away_id")) if pred.get("sport") == "football" else None
+    if pred.get("sport") == "football" and not (home_badge and away_badge):
+        try:
+            import json as _json
+
+            raw = fixture.get("raw") or "{}"
+            data = _json.loads(raw) if isinstance(raw, str) else (raw or {})
+            home_badge = home_badge or logos.logo_from_url(data.get("strHomeTeamBadge"))
+            away_badge = away_badge or logos.logo_from_url(data.get("strAwayTeamBadge"))
+        except Exception:
+            pass
     try:
         from services import promo
 
@@ -167,6 +192,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             away_badge=away_badge,
             data_note=pred.get("data_note") or "",
             promo_text=promo_text,
+            no_stats=_no_stats(pred),
         )
     with open(path, "wb") as fh:
         fh.write(png)
@@ -334,7 +360,17 @@ def has_badges(pred: Dict[str, Any]) -> bool:
     if str(pred.get("sport") or "") != "football":
         return True
     try:
-        return bool(logos.football_logo(pred.get("home_id"))) and bool(logos.football_logo(pred.get("away_id")))
+        if logos.football_logo(pred.get("home_id")) and logos.football_logo(pred.get("away_id")):
+            return True
+    except Exception:
+        pass
+    try:
+        fx = store.get_fixture(pred.get("fixture_id") or "") or {}
+        raw = fx.get("raw") or "{}"
+        import json as _json
+
+        data = _json.loads(raw) if isinstance(raw, str) else (raw or {})
+        return bool(data.get("strHomeTeamBadge")) and bool(data.get("strAwayTeamBadge"))
     except Exception:
         return False
 
