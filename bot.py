@@ -29,7 +29,8 @@ KEYBOARD = ReplyKeyboardMarkup(
     [
         ["📅 مباريات اليوم", "⚽ كرة القدم"],
         ["🎾 التنس", "📊 حالة البوت"],
-        ["📈 أرقام الباكست", "ℹ️ المساعدة"],
+        ["📈 أرقام الباكست", "⚙️ الإعدادات"],
+        ["ℹ️ المساعدة"],
     ],
     resize_keyboard=True,
 )
@@ -86,7 +87,8 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "/tennis — مباريات التنس القادمة\n"
         "/analyze — تحليل مباراة (مثال: /analyze ليفربول vs مانشستر سيتي)\n"
         "/status — حالة البوت والبيانات\n"
-        "/backtest — أرقام اختبار الدقة الحقيقية\n\n"
+        "/backtest — أرقام اختبار الدقة الحقيقية\n"
+        "/settings — لوحة التحكم (النشر، الكود، الرياضة، الدقة)\n\n"
         "الإدارة: /publish /pause /resume /queue /generate /promo",
         parse_mode=ParseMode.HTML,
         reply_markup=KEYBOARD,
@@ -368,6 +370,137 @@ async def backtest(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _settings_state() -> Dict[str, Any]:
+    """حالة الإعدادات الحالية (من الريبو أولًا، وبعدين المحلي)."""
+    remote = {}
+    try:
+        from services import repo_state
+
+        remote = repo_state.read_settings() or {}
+    except Exception:
+        remote = {}
+    if remote:
+        for key in ("publish_enabled", "auto_publish_enabled", "review_required", "sport_filter"):
+            if key in remote:
+                store.set_setting(key, str(remote[key]))
+        if "promo_active" in remote:
+            store.sync_env_promo(config.PROMO_CODE, bool(remote["promo_active"]), config.PROMO_CODE_VALUE)
+    return {
+        "publish_enabled": store.get_setting("publish_enabled", "0"),
+        "auto_publish_enabled": store.get_setting("auto_publish_enabled", "0"),
+        "review_required": store.get_setting("review_required", "1"),
+        "sport_filter": store.get_setting("sport_filter", "both"),
+        "promo_active": store.get_setting("promo_active", "1") == "1",
+    }
+
+
+def _save_settings(state: Dict[str, Any]) -> bool:
+    store.set_setting("publish_enabled", state["publish_enabled"])
+    store.set_setting("auto_publish_enabled", state["auto_publish_enabled"])
+    store.set_setting("review_required", state["review_required"])
+    store.set_setting("sport_filter", state["sport_filter"])
+    store.set_setting("promo_active", "1" if state["promo_active"] else "0")
+    store.sync_env_promo(config.PROMO_CODE, state["promo_active"], config.PROMO_CODE_VALUE)
+    try:
+        from services import repo_state
+
+        return repo_state.write_settings({**state, "updated_at": _now().isoformat()})
+    except Exception:
+        return False
+
+
+def settings_panel(state: Dict[str, Any]) -> InlineKeyboardMarkup:
+    on_off = lambda v: "🟢 مفتوح" if v == "1" else "🔴 متوقف"
+    promo = "🟢 مفعّل" if state["promo_active"] else "🔴 موقوف"
+    rows = [
+        [InlineKeyboardButton(f"النشر التلقائي: {on_off(state['auto_publish_enabled'])}", callback_data="set:auto")],
+        [InlineKeyboardButton(f"النشر الأساسي: {on_off(state['publish_enabled'])}", callback_data="set:publish")],
+        [InlineKeyboardButton(f"كود {config.PROMO_CODE}: {promo}", callback_data="set:promo")],
+        [
+            InlineKeyboardButton(("✅ " if state["sport_filter"] == "football" else "") + "كورة", callback_data="set:sport:football"),
+            InlineKeyboardButton(("✅ " if state["sport_filter"] == "tennis" else "") + "تنس", callback_data="set:sport:tennis"),
+            InlineKeyboardButton(("✅ " if state["sport_filter"] == "both" else "") + "الاتنين", callback_data="set:sport:both"),
+        ],
+        [InlineKeyboardButton("📊 دقة التوقعات السابقة", callback_data="set:accuracy")],
+    ]
+    return InlineKeyboardMarkup(rows)
+
+
+def settings_text(state: Dict[str, Any]) -> str:
+    sport = {"both": "كورة + تنس", "football": "كورة بس", "tennis": "تنس بس"}.get(state["sport_filter"], "كورة + تنس")
+    return (
+        "⚙️ <b>إعدادات LEO PREDICT</b>\n\n"
+        f"النشر التلقائي: <b>{'مفتوح' if state['auto_publish_enabled'] == '1' else 'متوقف'}</b>\n"
+        f"النشر الأساسي: <b>{'مفتوح' if state['publish_enabled'] == '1' else 'متوقف'}</b>\n"
+        f"كود {config.PROMO_CODE}: <b>{'مفعّل' if state['promo_active'] else 'موقوف'}</b>\n"
+        f"الرياضة: <b>{sport}</b>\n\n"
+        "أي تغيير بيتحفظ في الريبو والبوت بيطبّقه في الدورة الجاية (خلال دقيقة)."
+    )
+
+
+def accuracy_text() -> str:
+    report = store.accuracy_report(limit=15)
+    if not report["graded"]:
+        try:
+            from services import repo_state
+
+            remote = repo_state.read_predictions_log() or {}
+            if remote.get("items"):
+                items = [i for i in remote["items"] if i.get("hit") is not None]
+                if items:
+                    report = {
+                        "items": remote["items"],
+                        "graded": len(items),
+                        "hits": sum(1 for i in items if i.get("hit")),
+                        "accuracy": sum(1 for i in items if i.get("hit")) / len(items),
+                        "pending": len(remote["items"]) - len(items),
+                    }
+        except Exception:
+            pass
+    if not report["graded"]:
+        return "📊 <b>دقة التوقعات</b>\n\nمفيش بيانات كفاية — لسه مفيش توقعات منشورة انتهت مبارياتها."
+    lines = [f"📊 <b>دقة التوقعات المنشورة</b>\n{report['hits']} صح من {report['graded']} مباراة ({report['accuracy']*100:.1f}%)\n"]
+    for r in report["items"][:10]:
+        if r["hit"] is None:
+            continue
+        mark = "✅" if r["hit"] else "❌"
+        score = f"{r['home_goals']}-{r['away_goals']}"
+        lines.append(f"{mark} {html.escape(r['home_name'])} × {html.escape(r['away_name'])} — {score}")
+    return "\n".join(lines)
+
+
+async def settings_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    state = _settings_state()
+    await update.message.reply_text(settings_text(state), parse_mode=ParseMode.HTML, reply_markup=settings_panel(state))
+
+
+async def settings_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    data = query.data or ""
+    state = _settings_state()
+    if data == "set:auto":
+        state["auto_publish_enabled"] = "0" if state["auto_publish_enabled"] == "1" else "1"
+    elif data == "set:publish":
+        state["publish_enabled"] = "0" if state["publish_enabled"] == "1" else "1"
+    elif data == "set:promo":
+        state["promo_active"] = not state["promo_active"]
+    elif data.startswith("set:sport:"):
+        state["sport_filter"] = data.split(":")[-1]
+    elif data == "set:accuracy":
+        await query.answer()
+        await query.edit_message_text(accuracy_text(), parse_mode=ParseMode.HTML, reply_markup=settings_panel(state))
+        return
+
+    ok = _save_settings(state)
+    await query.answer("اتحفظ" if ok else "اتحفظ محليًا (الريبو مش متاح)")
+    await query.edit_message_text(
+        settings_text(state) + ("\n\n✅ اتزامن مع الريبو" if ok else "\n\n⚠️ الحفظ في الريبو فشل"),
+        parse_mode=ParseMode.HTML,
+        reply_markup=settings_panel(state),
+    )
+    store.log("info", f"settings change: {data} → {state}", "bot")
+
+
 async def admin_generate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_admin(update.effective_user.id):
         await update.message.reply_text("الأمر ده للإدارة بس.")
@@ -482,6 +615,8 @@ async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await tennis(update, context)
     elif text == "📊 حالة البوت":
         await status(update, context)
+    elif text == "⚙️ الإعدادات":
+        await settings_cmd(update, context)
     elif text == "📈 أرقام الباكست":
         await backtest(update, context)
     elif text == "ℹ️ المساعدة":
@@ -507,6 +642,8 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("analyze", analyze))
     app.add_handler(CommandHandler("status", status))
     app.add_handler(CommandHandler("backtest", backtest))
+    app.add_handler(CommandHandler("settings", settings_cmd))
+    app.add_handler(CallbackQueryHandler(settings_callback, pattern=r"^set:"))
     app.add_handler(CommandHandler("generate", admin_generate))
     app.add_handler(CommandHandler("publish", admin_publish))
     app.add_handler(CommandHandler("pause", admin_pause))
