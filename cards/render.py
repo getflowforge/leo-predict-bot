@@ -469,7 +469,7 @@ def render_tennis_card(
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text_ltr(img, (W // 2, 1202 + _i * 44), _line, _font("Tajawal-Bold.ttf", 30), anchor="ma")
+            draw_gold_text_ltr(img, (W // 2, 1246 + _i * 44), _line, _font("Tajawal-Bold.ttf", 30), anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
