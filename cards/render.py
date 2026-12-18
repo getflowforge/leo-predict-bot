@@ -491,8 +491,8 @@ def render_daily_card(
     """كارت جامع طولي: صف لكل ماتش — الشعارين، الوقت، ونسبة الفريق الأرجح."""
     n_headers = len([r for r in rows if r.get("type") == "header"])
     n_matches = len(rows) - n_headers
-    need = 348 + n_headers * 78 + n_matches * 96 + 300
-    card_h = max(DAILY_H, need)
+    need = 348 + n_headers * 92 + n_matches * 108 + 400
+    card_h = max(1350, need)
     img = Image.new("RGB", (DAILY_W, card_h), BG)
     glow = Image.new("RGB", (DAILY_W, card_h), (0, 0, 0))
     ImageDraw.Draw(glow).ellipse([DAILY_W // 2 - 560, -340, DAILY_W // 2 + 560, 460], fill=(40, 32, 10))
@@ -516,7 +516,7 @@ def render_daily_card(
     draw_text(d, (DAILY_W // 2, 282), head, _fit_font(head, "Tajawal-Bold.ttf", 34, 24, 760), TEXT, anchor="ma")
 
     top = 348
-    bottom_limit = card_h - 250
+    bottom_limit = card_h - 300
     avail = bottom_limit - top
     n = max(len(rows), 1)
     row_h = max(76, min(150, avail // n))

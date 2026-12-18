@@ -106,10 +106,13 @@ def main() -> int:
         preds.append(p)
 
     major = [p for p in preds if _is_major(p.get("league_name"))]
-    other = [p for p in preds if not _is_major(p.get("league_name"))]
+    other = sorted(
+        [p for p in preds if not _is_major(p.get("league_name"))],
+        key=lambda p: p.get("pick_confidence") or 0, reverse=True,
+    )[:6]
     day_dt = datetime.strptime(args.day, "%Y-%m-%d")
 
-    for tag, subset, title in (("major", major, "الدوريات الكبيرة والبطولات"), ("other", other, "دوريات تانية")):
+    for tag, subset, title in (("major", major, "الدوريات الكبيرة والبطولات"), ("other", other, "أهم ماتشات الدوريات التانية")):
         rows, no_badge, total = build_rows(subset)
         if not rows:
             print(f"{tag}: مفيش ماتشات")
