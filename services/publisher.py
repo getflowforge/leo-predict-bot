@@ -1,0 +1,141 @@
+"""النشر على تليجرام — عبر Bot API مباشرة، عشان يشتغل من البوت ومن الداشبورد.
+
+- مفيش نشر إلا لو النشر مفتوح (settings.publish_enabled) والتوقع معتمد (approved).
+- الكارت بيتولد من بيانات حقيقية، والنص بيلخص الاحتمالات.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime
+from typing import Any, Dict, Optional
+
+import requests
+
+import config
+from cards.render import render_football_card, render_tennis_card
+from data import store
+
+API = "https://api.telegram.org/bot{token}/{method}"
+CARD_DIR = os.path.join(config.BASE_DIR, "data", "cards")
+os.makedirs(CARD_DIR, exist_ok=True)
+
+
+def _call(method: str, data: Optional[Dict[str, Any]] = None, files: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if not config.BOT_TOKEN:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN غير مضبوط")
+    resp = requests.post(API.format(token=config.BOT_TOKEN, method=method), data=data or {}, files=files, timeout=60)
+    payload = resp.json()
+    if not payload.get("ok"):
+        raise RuntimeError(f"Telegram {method} فشل: {payload.get('description')}")
+    return payload.get("result", {})
+
+
+def _fmt_pct(value: Optional[float]) -> str:
+    return f"{round((value or 0) * 100)}%"
+
+
+def _pick_label(pick: str, home: str, away: str) -> str:
+    return {"home": f"فوز {home}", "draw": "تعادل", "away": f"فوز {away}"}.get(pick, pick)
+
+
+def caption_for(pred: Dict[str, Any]) -> str:
+    lines = [
+        f"👑 LEO PREDICT — {pred.get('league_name') or 'تحليل'}",
+        f"{pred.get('home_name')} × {pred.get('away_name')}",
+        "",
+        f"فوز صاحب الأرض: {_fmt_pct(pred.get('p_home'))}",
+        f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
+        f"فوز الضيف: {_fmt_pct(pred.get('p_away'))}",
+        "",
+        f"التوقع: {_pick_label(pred.get('pick',''), pred.get('home_name',''), pred.get('away_name',''))} "
+        f"({_fmt_pct(pred.get('pick_confidence'))})",
+        f"الأهداف المتوقعة: {pred.get('lambda_home', 0):.2f} — {pred.get('lambda_away', 0):.2f}",
+        "",
+        f"البيانات: {pred.get('data_note') or 'نموذج إحصائي'}",
+        "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
+    ]
+    return "\n".join(lines)
+
+
+def build_card(pred: Dict[str, Any]) -> str:
+    """يبني كارت PNG ويحفظه، ويرجع المسار."""
+    path = os.path.join(CARD_DIR, f"pred_{pred['id']}.png")
+    if pred.get("sport") == "tennis":
+        png = render_tennis_card(
+            tournament=pred.get("league_name") or "",
+            surface=pred.get("data_note", ""),
+            player_a=pred.get("home_name", ""),
+            player_b=pred.get("away_name", ""),
+            match_time_text=(pred.get("kickoff") or "")[:16].replace("T", " "),
+            probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
+            elo_a=0, elo_b=0,
+        )
+    else:
+        png = render_football_card(
+            league_name=pred.get("league_name") or "",
+            home_name=pred.get("home_name") or "",
+            away_name=pred.get("away_name") or "",
+            kickoff_text=(pred.get("kickoff") or "")[:16].replace("T", " "),
+            probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
+            lambda_home=pred.get("lambda_home") or 0,
+            lambda_away=pred.get("lambda_away") or 0,
+            data_note=pred.get("data_note") or "",
+        )
+    with open(path, "wb") as fh:
+        fh.write(png)
+    return path
+
+
+def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
+    """ينشر توقع واحد بعد التأكد من الحالة والإعدادات."""
+    pred = store.get_prediction(pred_id)
+    if not pred:
+        return {"ok": False, "error": "التوقع غير موجود"}
+    if store.get_setting("publish_enabled", "0") != "1":
+        return {"ok": False, "error": "النشر متوقف من لوحة التحكم"}
+    if store.get_setting("review_required", "1") == "1" and pred["status"] not in ("approved",):
+        return {"ok": False, "error": "التوقع محتاج موافقة قبل النشر (المراجعة مطلوبة)"}
+
+    target = chat_id or config.CHANNEL_ID
+    if not target:
+        return {"ok": False, "error": "مفيش قناة نشر متظبطة (TELEGRAM_CHANNEL_ID)"}
+
+    card_path = build_card(pred)
+    with open(card_path, "rb") as fh:
+        result = _call(
+            "sendPhoto",
+            data={"chat_id": target, "caption": caption_for(pred), "parse_mode": "HTML"},
+            files={"photo": fh},
+        )
+    store.set_prediction_status(
+        pred_id, "published",
+        published_at=datetime.utcnow().isoformat(),
+        channel_message_id=result.get("message_id"),
+        card_path=card_path,
+    )
+    store.log("info", f"نشر توقع #{pred_id} على {target}", "publisher")
+    return {"ok": True, "message_id": result.get("message_id"), "card": card_path}
+
+
+def publish_pending(chat_id: Optional[str] = None) -> Dict[str, Any]:
+    pending = store.predictions_by_status("approved", limit=50)
+    sent, failed = 0, []
+    for pred in pending:
+        try:
+            res = publish(pred["id"], chat_id=chat_id)
+            if res.get("ok"):
+                sent += 1
+            else:
+                failed.append(res.get("error"))
+        except Exception as exc:  # pragma: no cover
+            failed.append(str(exc))
+            store.log("error", f"فشل نشر توقع #{pred['id']}: {exc}", "publisher")
+    return {"ok": True, "sent": sent, "failed": failed}
+
+
+def send_text(text: str, chat_id: Optional[str] = None) -> Dict[str, Any]:
+    target = chat_id or config.CHANNEL_ID
+    if not target:
+        return {"ok": False, "error": "مفيش قناة"}
+    result = _call("sendMessage", data={"chat_id": target, "text": text})
+    return {"ok": True, "message_id": result.get("message_id")}

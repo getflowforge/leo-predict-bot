@@ -1,2 +1,8 @@
 python-telegram-bot>=21,<23
-python-dotenv>=1,<2
+requests>=2.31
+Pillow>=10.0
+flask>=3.0
+waitress>=3.0
+python-dotenv>=1.0
+arabic-reshaper>=3.0
+python-bidi>=0.4

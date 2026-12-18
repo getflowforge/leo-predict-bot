@@ -1,83 +1,409 @@
+"""LEO PREDICT — بوت تليجرام.
+
+الأوامر العامة: /start /help /today /football /tennis /analyze /status /backtest
+أوامر الإدارة: /publish /pause /resume /queue /approve /promo /generate
+
+كل الأرقام اللي بتظهر جاية من النموذج على بيانات حقيقية مخزنة.
+لو مفيش بيانات كافية، البوت بيقول كده صريح — مفيش توقع وهمي.
+"""
+from __future__ import annotations
+
+import html
 import logging
 import os
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
-from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, Update
+from telegram.constants import ParseMode
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
-load_dotenv()
-BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+import config
+from data import store, tennis_api
+from services import predictor, publisher
 
-logging.basicConfig(
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    level=logging.INFO,
+logging.basicConfig(format="%(asctime)s | %(levelname)s | %(name)s | %(message)s", level=logging.INFO)
+logger = logging.getLogger("leo")
+
+KEYBOARD = ReplyKeyboardMarkup(
+    [
+        ["📅 مباريات اليوم", "⚽ كرة القدم"],
+        ["🎾 التنس", "📊 حالة البوت"],
+        ["📈 أرقام الباكست", "ℹ️ المساعدة"],
+    ],
+    resize_keyboard=True,
 )
-logger = logging.getLogger("match_king")
+
+LEAGUE_BUTTONS = InlineKeyboardMarkup(
+    [
+        [InlineKeyboardButton("🏴 الإنجليزي", callback_data="lg:39"), InlineKeyboardButton("🇪🇸 الإسباني", callback_data="lg:140")],
+        [InlineKeyboardButton("🇮🇹 الإيطالي", callback_data="lg:135"), InlineKeyboardButton("🇩🇪 الألماني", callback_data="lg:78")],
+        [InlineKeyboardButton("🇫🇷 الفرنسي", callback_data="lg:61"), InlineKeyboardButton("🇪🇬 المصري", callback_data="lg:233")],
+    ]
+)
+
+
+def is_admin(user_id: Optional[int]) -> bool:
+    return bool(config.ADMIN_IDS) and user_id in config.ADMIN_IDS
+
+
+def _now() -> datetime:
+    return datetime.now(config.TZ)
+
+
+def _fixture_time_text(iso: Optional[str]) -> str:
+    if not iso:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
+        return dt.strftime("%d/%m %H:%M")
+    except Exception:
+        return iso[:16]
+
+
+# ---------------------------------------------------------------------------
+# الأوامر العامة
+# ---------------------------------------------------------------------------
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    message = (
-        "♛ MATCH KING\n\n"
-        "مرحباً بك في بوت التحليل الكروي.\n"
-        "اختر أمراً للبدء:\n\n"
-        "/today - مباريات اليوم\n"
-        "/analyze - طلب تحليل مباراة\n"
-        "/help - المساعدة\n\n"
-        "ملاحظة: هذه النسخة تجريبية، ولم يتم ربط مصدر بيانات المباريات بعد."
-    )
-    await update.message.reply_text(message)
-
-
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        "الأوامر المتاحة:\n"
-        "/today - عرض مباريات اليوم (سيتم تفعيلها بعد ربط مزود البيانات).\n"
-        "/analyze اسم الفريق الأول - اسم الفريق الثاني\n"
-        "مثال:\n"
-        "/analyze Arsenal - Chelsea\n\n"
-        "التوقعات ستكون معلومات رياضية احتمالية وليست ضماناً للنتائج."
+        "👑 <b>LEO PREDICT</b>\n"
+        "منصة تحليل احتمالي للكورة والتنس — بالأرقام مش بالكلام.\n\n"
+        "كل توقع مبني على نموذج إحصائي متدرب على نتائج مباريات حقيقية، "
+        "وبنعرض الاحتمالات الثلاثة كاملة مش توقع واحد مخفي.\n\n"
+        "اختار من الأزرار تحت 👇",
+        parse_mode=ParseMode.HTML,
+        reply_markup=KEYBOARD,
+    )
+
+
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.message.reply_text(
+        "📖 <b>الأوامر</b>\n\n"
+        "/today — مباريات النهاردة وتوقعاتها\n"
+        "/football — توقعات دوري معيّن\n"
+        "/tennis — مباريات التنس القادمة\n"
+        "/analyze — تحليل مباراة (مثال: /analyze ليفربول vs مانشستر سيتي)\n"
+        "/status — حالة البوت والبيانات\n"
+        "/backtest — أرقام اختبار الدقة الحقيقية\n\n"
+        "الإدارة: /publish /pause /resume /queue /generate /promo",
+        parse_mode=ParseMode.HTML,
+        reply_markup=KEYBOARD,
     )
 
 
 async def today(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    day = _now().strftime("%Y-%m-%d")
+    preds = [p for p in store.predictions_by_status(None, limit=200) if (p.get("kickoff") or "")[:10] == day]
+    if not preds:
+        result = predictor.build_for_date(day)
+        preds = [p for p in store.predictions_by_status(None, limit=200) if (p.get("kickoff") or "")[:10] == day]
+        if not preds:
+            await update.message.reply_text(
+                "📅 <b>مباريات النهاردة</b>\n\n"
+                f"{html.escape(result.get('reason') or 'مفيش مباريات متاحة.')}\n"
+                f"{html.escape(result.get('hint') or '')}\n\n"
+                "مش هعرض أي توقع من غير بيانات حقيقية.",
+                parse_mode=ParseMode.HTML,
+            )
+            return
+
+    lines = [f"📅 <b>مباريات {day}</b>\n"]
+    for p in preds[:12]:
+        lines.append(
+            f"• {html.escape(p['home_name'])} × {html.escape(p['away_name'])} — {_fixture_time_text(p.get('kickoff'))}\n"
+            f"   {round(p['p_home']*100)}% / {round(p['p_draw']*100)}% / {round(p['p_away']*100)}%"
+        )
+    lines.append("\nللتحليل الكامل بالكارت: /football")
+    await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
+
+
+async def football(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        "📅 مباريات اليوم\n\n"
-        "لم يتم ربط مزود بيانات المباريات بعد. "
-        "الخطوة التالية هي إعداد مصدر يدعم أكبر عدد ممكن من الدوريات."
+        "⚽ اختار الدوري:", reply_markup=LEAGUE_BUTTONS
     )
+
+
+async def league_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+    league_id = int(query.data.split(":")[1])
+    league_name = predictor.LEAGUES.get(league_id, str(league_id))
+    model = predictor.league_model(league_id)
+    span = predictor.data_span(league_id)
+    if not model:
+        await query.message.reply_text(
+            f"⚽ <b>{html.escape(league_name)}</b>\n\nمفيش تاريخ كافٍ لبناء نموذج لهذا الدوري.",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    await query.message.reply_text(
+        f"⚽ <b>{html.escape(league_name)}</b>\n\n"
+        f"النموذج متدرب على {model.n_matches} مباراة حقيقية "
+        f"({span.get('first','?')} → {span.get('last','?')}).\n"
+        f"متوسط الأهداف المتوقع: {model.mu:.2f} لكل فريق، أفضلية الأرض: ×{model.home_adv:.2f}\n\n"
+        "تحليل مباراة معيّنة: /analyze اسم الفريق الأول vs اسم الفريق التاني",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def tennis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not tennis_api.configured():
+        await update.message.reply_text(
+            "🎾 <b>التنس</b>\n\nمفتاح مزود بيانات التنس مش متظبط، فمفيش توقعات تنس دلوقتي.",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    try:
+        matches = tennis_api.upcoming(page_size=10)
+    except Exception as exc:
+        await update.message.reply_text(f"🎾 تعذّر جلب مباريات التنس: {exc}")
+        return
+    if not matches:
+        await update.message.reply_text("🎾 مفيش مباريات تنس قادمة في البيانات الحالية.")
+        return
+    lines = ["🎾 <b>مباريات تنس قادمة</b>\n"]
+    for m in matches[:8]:
+        p1 = (m.get("player1") or {}).get("name", "?")
+        p2 = (m.get("player2") or {}).get("name", "?")
+        lines.append(
+            f"• {html.escape(p1)} × {html.escape(p2)}\n"
+            f"   {html.escape(m.get('tournament_name') or '')} · {html.escape(m.get('surface') or '')} · "
+            f"{_fixture_time_text(m.get('scheduled_at'))}"
+        )
+    lines.append("\nتحليل بلاعبين: /analyze اسم اللاعب الأول vs التاني")
+    await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
 
 
 async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    match_text = " ".join(context.args).strip()
-    if not match_text or "-" not in match_text:
+    args = context.args
+    if not args or "vs" not in " ".join(args).lower():
         await update.message.reply_text(
-            "اكتب المباراة بهذا الشكل:\n"
-            "/analyze Arsenal - Chelsea"
+            "اكتب المباراة بالشكل ده:\n/analyze ليفربول vs مانشستر سيتي"
         )
         return
+    text = " ".join(args)
+    home = away = ""
+    for sep in (" vs ", " VS ", " Vs ", " vs. ", " Vs. ", " ضد "):
+        if sep in text:
+            home, away = text.split(sep, 1)
+            break
+    if not home or not away:
+        await update.message.reply_text("الصيغة: /analyze ليفربول vs مانشستر سيتي")
+        return
 
+    result = predictor.analyze(home, away)
+    if not result:
+        await update.message.reply_text(
+            "مفيش بيانات كافية للفريقين دول في المخزن، فمش هطلع توقع.\n"
+            "جرب أسماء زي: ليفربول، أرسنال، ريال مدريد، برشلونة، الأهلي، الزمالك (بالإنجليزية أسهل)."
+        )
+        return
+    probs = result["probs"]
+    pick = max(probs, key=probs.get)
+    pick_label = {"home": f"فوز {result['home_name']}", "draw": "تعادل", "away": f"فوز {result['away_name']}"}[pick]
     await update.message.reply_text(
-        f"⚽ المباراة المطلوبة: {match_text}\n\n"
-        "تم استلام الطلب. محرك التحليل الإحصائي وربط بيانات الفرق "
-        "سيتم تفعليهما في المرحلة التالية."
+        f"👑 <b>LEO PREDICT</b> — {html.escape(result['league_name'])}\n"
+        f"<b>{html.escape(result['home_name'])} × {html.escape(result['away_name'])}</b>\n\n"
+        f"فوز صاحب الأرض: <b>{probs['home']*100:.0f}%</b>\n"
+        f"تعادل: <b>{probs['draw']*100:.0f}%</b>\n"
+        f"فوز الضيف: <b>{probs['away']*100:.0f}%</b>\n\n"
+        f"التوقع: <b>{html.escape(pick_label)}</b> ({probs[pick]*100:.0f}%)\n"
+        f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}\n\n"
+        f"النموذج على {result['model_matches']} مباراة حقيقية "
+        f"({result['span'].get('first','?')} → {result['span'].get('last','?')}).\n"
+        "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
+        parse_mode=ParseMode.HTML,
     )
 
 
-def main() -> None:
-    if not BOT_TOKEN:
-        raise RuntimeError(
-            "لم يتم العثور على TELEGRAM_BOT_TOKEN. "
-            "انسخ .env.example إلى .env وأضف التوكن محلياً."
+async def status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    counts = store.count_fixtures()
+    publish_state = "مفتوح" if store.get_setting("publish_enabled", "0") == "1" else "متوقف"
+    auto_state = "مفتوح" if store.get_setting("auto_publish_enabled", "0") == "1" else "متوقف"
+    review_state = "مطلوبة" if store.get_setting("review_required", "1") == "1" else "ملغية"
+    pred_counts = store.prediction_counts()
+    await update.message.reply_text(
+        "📊 <b>حالة LEO PREDICT</b>\n\n"
+        f"مباريات مخزنة: كورة {counts.get('football', 0)} · تنس {counts.get('tennis', 0)}\n"
+        f"طلبات API-Football النهاردة: {store.api_requests_today()}/100\n"
+        f"النشر: {publish_state} · النشر التلقائي: {auto_state} · المراجعة: {review_state}\n"
+        f"التوقعات: {pred_counts}\n"
+        f"التنس: {'متاح' if tennis_api.configured() else 'مش متظبط'}\n"
+        f"آخر تشغيل: {store.get_setting('last_run') or '—'}\n"
+        f"آخر خطأ: {html.escape(store.get_setting('last_error') or '—')[:200]}",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def backtest(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    summary = predictor.backtest_summary()
+    if not summary:
+        await update.message.reply_text("مفيش نتائج باكتست محفوظة.")
+        return
+    lines = ["📈 <b>باكتست حقيقي (walk-forward)</b>\n"]
+    for lg in summary["leagues"]:
+        lines.append(
+            f"• {html.escape(lg['league'])}: {lg['accuracy']*100:.1f}% على {lg['n']} مباراة"
         )
+    band = None
+    for lg in summary["leagues"]:
+        b = (lg.get("bands") or {}).get("0.60+")
+        if b and b.get("n"):
+            band = (band or 0)
+    lines.append(f"\nالإجمالي: <b>{summary['accuracy']*100:.1f}%</b> على {summary['total_matches']} مباراة")
+    lines.append("التفاصيل الكاملة في التقرير.")
+    await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
 
-    app = Application.builder().token(BOT_TOKEN).build()
+
+# ---------------------------------------------------------------------------
+# أوامر الإدارة
+# ---------------------------------------------------------------------------
+
+
+async def admin_generate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    day = _now().strftime("%Y-%m-%d")
+    res = predictor.build_for_date(day)
+    store.set_setting("last_run", f"{_now().isoformat()} (generate)")
+    await update.message.reply_text(
+        f"توليد توقعات {day}: {res.get('created', 0)} توقع، متخطى {res.get('skipped', 0)}.\n"
+        f"{res.get('reason','')}"
+    )
+
+
+async def admin_publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    res = publisher.publish_pending()
+    await update.message.reply_text(f"تم نشر {res.get('sent',0)} توقع. فشل: {len(res.get('failed',[]))}")
+
+
+async def admin_pause(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    store.set_setting("publish_enabled", "0")
+    await update.message.reply_text("⏸ النشر اتوقف.")
+
+
+async def admin_resume(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    store.set_setting("publish_enabled", "1")
+    await update.message.reply_text("▶️ النشر اتفتح.")
+
+
+async def admin_queue(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    rows = store.predictions_by_status("draft", limit=20)
+    if not rows:
+        await update.message.reply_text("مفيش توقعات في انتظار المراجعة.")
+        return
+    lines = ["🗂 <b>في انتظار المراجعة</b>\n"]
+    for r in rows:
+        lines.append(f"#{r['id']} {html.escape(r['home_name'])} × {html.escape(r['away_name'])} — "
+                     f"{round(r['pick_confidence']*100)}%")
+    lines.append("\nللموافقة: /approve رقم_التوقع")
+    await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
+
+
+async def admin_approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    if not context.args or not context.args[0].isdigit():
+        await update.message.reply_text("اكتب رقم التوقع: /approve 12")
+        return
+    pred_id = int(context.args[0])
+    store.set_prediction_status(pred_id, "approved")
+    await update.message.reply_text(f"✅ التوقع #{pred_id} اتعتمد. للنشر: /publish")
+
+
+async def admin_promo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update.effective_user.id):
+        await update.message.reply_text("الأمر ده للإدارة بس.")
+        return
+    args = context.args or []
+    if not args or args[0] == "list":
+        rows = store.list_promos()
+        if not rows:
+            await update.message.reply_text("مفيش أكواد. لإنشاء كود: /promo new CODE 20")
+            return
+        lines = ["🎟 <b>الأكواد</b>\n"]
+        for r in rows[:20]:
+            state = "مفعّل" if r["active"] else "موقوف"
+            hidden = " · مخفي" if r["hidden"] else ""
+            lines.append(f"• <code>{html.escape(r['code'])}</code> — {r['kind']} {r['value']:g} · {state}{hidden} · استُخدم {r['uses']}")
+        await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
+        return
+    if args[0] == "new" and len(args) >= 2:
+        code = args[1]
+        value = float(args[2]) if len(args) > 2 else 0
+        store.create_promo(code, "percent", value)
+        await update.message.reply_text(f"✅ الكود {code} اتعمل بقيمة {value:g}%.")
+        return
+    await update.message.reply_text("استخدم: /promo list أو /promo new CODE 20")
+
+
+async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    text = update.message.text or ""
+    if text == "📅 مباريات اليوم":
+        await today(update, context)
+    elif text == "⚽ كرة القدم":
+        await football(update, context)
+    elif text == "🎾 التنس":
+        await tennis(update, context)
+    elif text == "📊 حالة البوت":
+        await status(update, context)
+    elif text == "📈 أرقام الباكست":
+        await backtest(update, context)
+    elif text == "ℹ️ المساعدة":
+        await help_cmd(update, context)
+
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    logger.exception("خطأ غير متوقع", exc_info=context.error)
+    store.log("error", f"{type(context.error).__name__}: {context.error}", "bot")
+
+
+def build_application() -> Application:
+    if not config.BOT_TOKEN:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN غير مضبوط")
+    app = Application.builder().token(config.BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(CommandHandler("today", today))
+    app.add_handler(CommandHandler("football", football))
+    app.add_handler(CommandHandler("tennis", tennis))
     app.add_handler(CommandHandler("analyze", analyze))
+    app.add_handler(CommandHandler("status", status))
+    app.add_handler(CommandHandler("backtest", backtest))
+    app.add_handler(CommandHandler("generate", admin_generate))
+    app.add_handler(CommandHandler("publish", admin_publish))
+    app.add_handler(CommandHandler("pause", admin_pause))
+    app.add_handler(CommandHandler("resume", admin_resume))
+    app.add_handler(CommandHandler("queue", admin_queue))
+    app.add_handler(CommandHandler("approve", admin_approve))
+    app.add_handler(CommandHandler("promo", admin_promo))
+    app.add_handler(CallbackQueryHandler(league_callback, pattern=r"^lg:"))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, menu))
+    app.add_error_handler(error_handler)
+    return app
 
-    logger.info("MATCH KING bot is starting...")
-    app.run_polling()
+
+def main() -> None:
+    store.init_db()
+    store.log("info", "بدء تشغيل البوت", "bot")
+    app = build_application()
+    app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+data/leo.db
+data/cards/
+data/tennis/
+*.log

@@ -1,0 +1,328 @@
+"""LEO PREDICT — مولّد الكروت (أسود + ذهبي معدني).
+
+الكارت بيتولّد من بيانات حقيقية فقط: أسماء الفرق، شعاراتها، احتمالات النموذج.
+لو مفيش شعار، بيرسم دايرة بحرف الفريق — مفيش أي رقم مخترع.
+"""
+from __future__ import annotations
+
+import io
+import math
+import os
+from typing import Optional, Tuple
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+try:  # تشكيل عربي صحيح
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+
+    _HAS_RESHAPER = True
+except Exception:  # pragma: no cover
+    _HAS_RESHAPER = False
+
+try:
+    from PIL import features as _pil_features
+
+    _HAS_RAQM = _pil_features.check("raqm")
+except Exception:  # pragma: no cover
+    _HAS_RAQM = False
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONT_DIR = os.path.join(BASE_DIR, "assets", "fonts")
+
+W, H = 1080, 1350
+BG = (9, 9, 11)
+GOLD = (212, 175, 55)
+GOLD_LIGHT = (245, 216, 128)
+GOLD_DARK = (140, 110, 30)
+TEXT = (240, 240, 242)
+MUTED = (150, 152, 158)
+
+
+def ar(text: str) -> str:
+    """تشكيل الحروف العربية واتجاه RTL.
+
+    لو محرك HarfBuzz/Raqm متاح بنسيب النص زي ما هو والمحرك بيتولى التشكيل والاتجاه.
+    غير كده نستخدم arabic_reshaper.
+    """
+    if not text:
+        return ""
+    if _HAS_RAQM:
+        return text
+    if not _HAS_RESHAPER:
+        return text
+    try:
+        return get_display(arabic_reshaper.reshape(text))
+    except Exception:
+        return text
+
+
+def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
+    path = os.path.join(FONT_DIR, name)
+    kwargs = {}
+    if _HAS_RAQM:
+        kwargs["layout_engine"] = ImageFont.Layout.RAQM
+    return ImageFont.truetype(path, size, **kwargs)
+
+
+def _gold_gradient(size: Tuple[int, int], angle: float = 25.0) -> Image.Image:
+    """تدرّج ذهبي معدني (فاتح/غامق) لعمل إحساس المعدن."""
+    w, h = size
+    grad = Image.new("RGB", (w, h))
+    px = grad.load()
+    rad = math.radians(angle)
+    dx, dy = math.cos(rad), math.sin(rad)
+    proj = [x * dx + y * dy for y in range(h) for x in range(w)]
+    lo, hi = min(proj), max(proj)
+    span = max(hi - lo, 1e-6)
+    stops = [(0.0, GOLD_DARK), (0.35, GOLD), (0.55, GOLD_LIGHT), (0.75, GOLD), (1.0, GOLD_DARK)]
+    i = 0
+    for y in range(h):
+        for x in range(w):
+            t = (proj[i] - lo) / span
+            i += 1
+            for k in range(len(stops) - 1):
+                t0, c0 = stops[k]
+                t1, c1 = stops[k + 1]
+                if t0 <= t <= t1:
+                    f = (t - t0) / max(t1 - t0, 1e-6)
+                    px[x, y] = tuple(int(c0[j] + (c1[j] - c0[j]) * f) for j in range(3))
+                    break
+    return grad
+
+
+def _text_mask(draw_size, text, font, anchor="la"):
+    mask = Image.new("L", draw_size, 0)
+    d = ImageDraw.Draw(mask)
+    d.text(anchor, text, font=font, fill=255)
+    return mask
+
+
+def draw_text(draw, xy, text, font, fill=TEXT, anchor="la"):
+    draw.text(xy, text, font=font, fill=fill, anchor=anchor)
+
+
+def draw_gold_text(base: Image.Image, xy, text, font, anchor="la"):
+    """نص بتدرّج ذهبي معدني."""
+    mask = Image.new("L", base.size, 0)
+    d = ImageDraw.Draw(mask)
+    d.text(xy, text, font=font, fill=255, anchor=anchor)
+    bbox = mask.getbbox()
+    if not bbox:
+        return
+    grad = _gold_gradient((bbox[2] - bbox[0], bbox[3] - bbox[1]))
+    gold_layer = Image.new("RGB", base.size, (0, 0, 0))
+    gold_layer.paste(grad, (bbox[0], bbox[1]))
+    base.paste(gold_layer, (0, 0), mask)
+
+
+def _rounded_rect(draw, box, radius, fill=None, outline=None, width=1):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+
+def _fit_font(text: str, name: str, max_size: int, min_size: int, max_width: int) -> ImageFont.FreeTypeFont:
+    size = max_size
+    while size > min_size:
+        f = _font(name, size)
+        if f.getbbox(text)[2] - f.getbbox(text)[0] <= max_width:
+            return f
+        size -= 2
+    return _font(name, min_size)
+
+
+def _badge(img: Image.Image, badge_bytes: Optional[bytes], center: Tuple[int, int], size: int, label: str):
+    """يرسم شعار الفريق (أو بديل بحرف) في المكان المحدد."""
+    cx, cy = center
+    if badge_bytes:
+        try:
+            logo = Image.open(io.BytesIO(badge_bytes)).convert("RGBA")
+            logo = logo.resize((size, size), Image.LANCZOS)
+            img.paste(logo, (cx - size // 2, cy - size // 2), logo)
+            return
+        except Exception:
+            pass
+    d = ImageDraw.Draw(img)
+    r = size // 2
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(24, 24, 28), outline=GOLD_DARK, width=3)
+    letter = (label or "?")[:1]
+    f = _font("Tajawal-Bold.ttf", int(size * 0.5))
+    d.text((cx, cy), letter, font=f, fill=GOLD, anchor="mm")
+
+
+def render_football_card(
+    *,
+    league_name: str,
+    home_name: str,
+    away_name: str,
+    kickoff_text: str,
+    probs: dict,
+    lambda_home: float,
+    lambda_away: float,
+    home_badge: Optional[bytes] = None,
+    away_badge: Optional[bytes] = None,
+    data_note: str = "",
+    confidence_label: str = "",
+) -> bytes:
+    """كارت مباراة كورة: أسود + ذهبي، صاحب الأرض على الشمال."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+
+    # خلفية: توهج ذهبي خفيف + خطوط
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([W // 2 - 520, -320, W // 2 + 520, 420], fill=(40, 32, 10))
+    glow = glow.filter(ImageFilter.GaussianBlur(140))
+    img = Image.blend(img, Image.blend(img, glow, 0.55), 0.9)
+    d = ImageDraw.Draw(img)
+    for y in range(0, H, 6):
+        d.line([(0, y), (W, y)], fill=(12, 12, 14))
+
+    # إطار ذهبي
+    d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
+    d.rectangle([36, 36, W - 36, H - 36], outline=(60, 50, 20), width=1)
+
+    # الهيدر
+    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    d = ImageDraw.Draw(img)
+    draw_text(d, (W // 2, 172), ar("تحليل احتمالي بالأرقام"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+    d.line([(W // 2 - 90, 214), (W // 2 + 90, 214)], fill=GOLD_DARK, width=2)
+
+    # بيل الدوري
+    lf = _fit_font(ar(league_name), "Tajawal-Medium.ttf", 34, 22, 620)
+    tw = lf.getbbox(ar(league_name))[2]
+    box_w = min(tw + 80, 760)
+    _rounded_rect(d, [W // 2 - box_w // 2, 246, W // 2 + box_w // 2, 310], 32, fill=(20, 18, 10), outline=GOLD_DARK, width=2)
+    draw_text(d, (W // 2, 278), ar(league_name), lf, GOLD_LIGHT, anchor="mm")
+
+    # وقت المباراة
+    draw_text(d, (W // 2, 352), kickoff_text, _font("Tajawal-Medium.ttf", 30), MUTED, anchor="ma")
+
+    # الفريقان (الأرض شمال)
+    badge_size = 168
+    _badge(img, home_badge, (215, 520), badge_size, home_name)
+    _badge(img, away_badge, (W - 215, 520), badge_size, away_name)
+    d = ImageDraw.Draw(img)
+
+    hf = _fit_font(ar(home_name), "Tajawal-Bold.ttf", 42, 26, 360)
+    af = _fit_font(ar(away_name), "Tajawal-Bold.ttf", 42, 26, 360)
+    draw_text(d, (215, 630), ar(home_name), hf, TEXT, anchor="ma")
+    draw_text(d, (W - 215, 630), ar(away_name), af, TEXT, anchor="ma")
+    draw_text(d, (215, 664), ar("صاحب الأرض"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
+    draw_text(d, (W - 215, 664), ar("الضيف"), _font("Tajawal-Regular.ttf", 24), MUTED, anchor="ma")
+    for cx, val in ((215, lambda_home), (W - 215, lambda_away)):
+        _rounded_rect(d, [cx - 84, 694, cx + 84, 744], 18, fill=(18, 16, 10), outline=(70, 58, 24), width=1)
+        draw_text(d, (cx, 719), f"xG {val:.2f}", _font("Tajawal-Bold.ttf", 26), GOLD_LIGHT, anchor="mm")
+
+    # VS
+    _rounded_rect(d, [W // 2 - 46, 500, W // 2 + 46, 576], 38, fill=(18, 16, 8), outline=GOLD_DARK, width=2)
+    draw_gold_text(img, (W // 2, 538), "VS", _font("Tajawal-ExtraBold.ttf", 40), anchor="mm")
+    d = ImageDraw.Draw(img)
+
+    # شرائط الاحتمالات
+    y0 = 810
+    bar_x0, bar_x1 = 120, W - 120
+    rows = [
+        (ar("فوز صاحب الأرض"), probs["home"]),
+        (ar("تعادل"), probs["draw"]),
+        (ar("فوز الضيف"), probs["away"]),
+    ]
+    for i, (label, p) in enumerate(rows):
+        y = y0 + i * 130
+        lf2 = _fit_font(label, "Tajawal-Medium.ttf", 32, 20, 520)
+        draw_text(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
+        pct = f"{p * 100:.0f}%"
+        draw_gold_text(img, (bar_x1, y - 6), pct, _font("Tajawal-ExtraBold.ttf", 44), anchor="ra")
+        d = ImageDraw.Draw(img)
+        track = [bar_x0, y + 52, bar_x1, y + 72]
+        _rounded_rect(d, track, 10, fill=(26, 26, 30))
+        fill_w = int((bar_x1 - bar_x0) * max(min(p, 1.0), 0.0))
+        if fill_w > 20:
+            grad = _gold_gradient((fill_w, 20))
+            mask = Image.new("L", (fill_w, 20), 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, fill_w, 20], radius=10, fill=255)
+            img.paste(grad, (bar_x0, y + 52), mask)
+            d = ImageDraw.Draw(img)
+
+    # ملاحظة البيانات + التاريخ
+    draw_text(d, (W // 2, 1240), ar(data_note), _font("Tajawal-Regular.ttf", 24), (120, 122, 128), anchor="ma")
+    draw_text(d, (W // 2, 1282), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def render_tennis_card(
+    *,
+    tournament: str,
+    surface: str,
+    player_a: str,
+    player_b: str,
+    match_time_text: str,
+    probs: dict,
+    elo_a: float,
+    elo_b: float,
+    a_badge: Optional[bytes] = None,
+    b_badge: Optional[bytes] = None,
+    data_note: str = "",
+) -> bytes:
+    """كارت تنس: نفس الهوية (أسود + ذهبي)، اللاعب الأول على الشمال."""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([W // 2 - 520, -320, W // 2 + 520, 420], fill=(40, 32, 10))
+    glow = glow.filter(ImageFilter.GaussianBlur(140))
+    img = Image.blend(img, Image.blend(img, glow, 0.55), 0.9)
+    d = ImageDraw.Draw(img)
+    for y in range(0, H, 6):
+        d.line([(0, y), (W, y)], fill=(12, 12, 14))
+    d.rectangle([26, 26, W - 26, H - 26], outline=GOLD_DARK, width=2)
+
+    draw_gold_text(img, (W // 2, 96), "LEO PREDICT", _font("Tajawal-ExtraBold.ttf", 64), anchor="ma")
+    d = ImageDraw.Draw(img)
+    draw_text(d, (W // 2, 172), ar("تحليل تنس — إيلو"), _font("Tajawal-Regular.ttf", 30), MUTED, anchor="ma")
+
+    pill = ar(f"{tournament} · {surface}")
+    pf = _fit_font(pill, "Tajawal-Medium.ttf", 32, 20, 760)
+    tw = pf.getbbox(pill)[2]
+    _rounded_rect(d, [W // 2 - (tw // 2 + 40), 232, W // 2 + (tw // 2 + 40), 292], 30, fill=(20, 18, 10), outline=GOLD_DARK, width=2)
+    draw_text(d, (W // 2, 262), pill, pf, GOLD_LIGHT, anchor="mm")
+    draw_text(d, (W // 2, 336), match_time_text, _font("Tajawal-Medium.ttf", 30), MUTED, anchor="ma")
+
+    _badge(img, a_badge, (230, 520), 160, player_a)
+    _badge(img, b_badge, (W - 230, 520), 160, player_b)
+    d = ImageDraw.Draw(img)
+    af = _fit_font(ar(player_a), "Tajawal-Bold.ttf", 40, 24, 380)
+    bf = _fit_font(ar(player_b), "Tajawal-Bold.ttf", 40, 24, 380)
+    draw_text(d, (230, 626), ar(player_a), af, TEXT, anchor="ma")
+    draw_text(d, (W - 230, 626), ar(player_b), bf, TEXT, anchor="ma")
+    _rounded_rect(d, [W // 2 - 46, 500, W // 2 + 46, 576], 38, fill=(18, 16, 8), outline=GOLD_DARK, width=2)
+    draw_gold_text(img, (W // 2, 538), "VS", _font("Tajawal-ExtraBold.ttf", 40), anchor="mm")
+    d = ImageDraw.Draw(img)
+
+    y0 = 780
+    bar_x0, bar_x1 = 120, W - 120
+    for i, (label, p) in enumerate([(ar(f"فوز {player_a}"), probs["a"]), (ar(f"فوز {player_b}"), probs["b"])]):
+        y = y0 + i * 150
+        lf2 = _fit_font(label, "Tajawal-Medium.ttf", 32, 20, 560)
+        draw_text(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
+        draw_gold_text(img, (bar_x1, y - 6), f"{p*100:.0f}%", _font("Tajawal-ExtraBold.ttf", 44), anchor="ra")
+        d = ImageDraw.Draw(img)
+        _rounded_rect(d, [bar_x0, y + 52, bar_x1, y + 72], 10, fill=(26, 26, 30))
+        fill_w = int((bar_x1 - bar_x0) * max(min(p, 1.0), 0.0))
+        if fill_w > 20:
+            grad = _gold_gradient((fill_w, 20))
+            mask = Image.new("L", (fill_w, 20), 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, fill_w, 20], radius=10, fill=255)
+            img.paste(grad, (bar_x0, y + 52), mask)
+            d = ImageDraw.Draw(img)
+
+    _rounded_rect(d, [120, 1120, W - 120, 1204], 20, fill=(16, 15, 12), outline=(60, 50, 20), width=1)
+    draw_text(d, (W // 2, 1162), ar(f"تصنيف إيلو: {player_a} {elo_a:.0f} — {player_b} {elo_b:.0f}"),
+              _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
+    if data_note:
+        draw_text(d, (W // 2, 1250), ar(data_note), _font("Tajawal-Regular.ttf", 24), (110, 112, 118), anchor="ma")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
