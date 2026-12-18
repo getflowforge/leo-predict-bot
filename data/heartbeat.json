@@ -1,19 +1,19 @@
 {
- "ts": "2026-12-18T05:55:22.060823+00:00",
+ "ts": "2026-12-18T05:56:24.446331+00:00",
  "started_at": "2026-12-18T05:54:16.809532+00:00",
- "uptime_minutes": 1.1,
+ "uptime_minutes": 2.1,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
  "last_error": null,
  "fixtures": {
-  "football": 7536
+  "football": 8083
  },
  "predictions": {
-  "draft": 6
+  "draft": 14
  },
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 10
+ "api_requests_today": 19
 }
