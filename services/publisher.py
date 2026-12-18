@@ -73,6 +73,27 @@ def caption_for(pred: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _tennis_elos(player_a: str, player_b: str):
+    """تصنيف إيلو الحقيقي للاعبين من سجل المباريات المخزون (لو متاح)."""
+    try:
+        from data import tennis_api
+        from engines.tennis import build_ratings
+
+        hist = tennis_api.history()
+        table = build_ratings(hist)
+        names = {}
+        for m in hist:
+            names[(m.get("winner_name") or "").lower()] = m.get("winner_id")
+            names[(m.get("loser_name") or "").lower()] = m.get("loser_id")
+        a_id = names.get((player_a or "").lower())
+        b_id = names.get((player_b or "").lower())
+        ra = table.players[a_id].blended(None) if a_id in table.players else None
+        rb = table.players[b_id].blended(None) if b_id in table.players else None
+        return ra, rb
+    except Exception:
+        return None, None
+
+
 def build_card(pred: Dict[str, Any]) -> str:
     """يبني كارت PNG ويحفظه، ويرجع المسار."""
     path = os.path.join(CARD_DIR, f"pred_{pred['id']}.png")
@@ -80,6 +101,7 @@ def build_card(pred: Dict[str, Any]) -> str:
     home_badge = logos.football_logo(fixture.get("home_id")) if pred.get("sport") == "football" else None
     away_badge = logos.football_logo(fixture.get("away_id")) if pred.get("sport") == "football" else None
     if pred.get("sport") == "tennis":
+        elo_a, elo_b = _tennis_elos(pred.get("home_name", ""), pred.get("away_name", ""))
         png = render_tennis_card(
             tournament=pred.get("league_name") or "",
             surface=pred.get("data_note", ""),
@@ -87,7 +109,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             player_b=pred.get("away_name", ""),
             match_time_text=_kickoff_text(pred.get("kickoff")),
             probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
-            elo_a=0, elo_b=0,
+            elo_a=elo_a or 0, elo_b=elo_b or 0,
         )
     else:
         png = render_football_card(
