@@ -72,6 +72,29 @@ def _publish_log() -> None:
         pass
 
 
+LAST_RESULTS_REFRESH = {"at": None}
+
+
+def refresh_results(force: bool = False) -> None:
+    """تحديث نتايج أمس (طلب واحد كل ساعة) + إعادة حساب الدقة + كتابة السجل في الريبو."""
+    now = datetime.now(timezone.utc)
+    last = LAST_RESULTS_REFRESH["at"]
+    if not force and last and (now - last).total_seconds() < 3600:
+        return
+    try:
+        from datetime import timedelta
+
+        from data import api_football
+
+        yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+        items = api_football.fixtures_for_date(yesterday)
+        n = api_football.store_fixtures(items)
+        LAST_RESULTS_REFRESH["at"] = now
+        store.log("info", f"تحديث نتايج {yesterday}: {n} مباراة", "heartbeat")
+    except Exception as exc:
+        store.log("error", f"تحديث نتايج أمس فشل: {exc}", "heartbeat")
+
+
 def payload() -> Dict[str, Any]:
     now = datetime.now(timezone.utc)
     return {
@@ -122,6 +145,7 @@ def _loop(interval_seconds: int = 300) -> None:
     while True:
         try:
             apply_repo_settings()
+            refresh_results()
             data = payload()
             os.makedirs(os.path.join(config.BASE_DIR, "data"), exist_ok=True)
             with open(os.path.join(config.BASE_DIR, PATH_IN_REPO), "w", encoding="utf-8") as fh:

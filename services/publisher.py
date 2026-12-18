@@ -143,6 +143,16 @@ def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
     if not target:
         return {"ok": False, "error": "مفيش قناة نشر متظبطة (TELEGRAM_CHANNEL_ID)"}
 
+    try:
+        from services import repo_state
+
+        published = set((repo_state.read_published() or {}).get("fixtures") or [])
+        if pred.get("fixture_id") in published:
+            store.set_prediction_status(pred_id, "published")
+            return {"ok": False, "error": "المباراة دي اتنشرت قبل كده (سجل الريبو)", "already_published": True}
+    except Exception:
+        pass
+
     card_path = build_card(pred)
     with open(card_path, "rb") as fh:
         result = _call(
@@ -156,6 +166,12 @@ def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
         channel_message_id=result.get("message_id"),
         card_path=card_path,
     )
+    try:
+        from services import repo_state
+
+        repo_state.mark_published(pred.get("fixture_id") or "")
+    except Exception:
+        pass
     store.log("info", f"نشر توقع #{pred_id} على {target}", "publisher")
     return {"ok": True, "message_id": result.get("message_id"), "card": card_path}
 

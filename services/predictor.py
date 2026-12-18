@@ -82,7 +82,8 @@ def fetch_today_from_api(date_str: str) -> int:
     return n
 
 
-LEAGUE_FETCH_CAP = 12          # حماية للحد اليومي (١٠٠ طلب)
+LEAGUE_FETCH_CAP = 5
+TODAY_CACHE = "data/today.json"          # حماية للحد اليومي (١٠٠ طلب)
 _league_fetch_attempts: Dict[int, bool] = {}
 
 
@@ -176,7 +177,60 @@ def build_for_date(date_str: str) -> Dict[str, Any]:
             }
         )
         created += 1
+    _save_today_to_repo(date_str)
     return {"ok": created > 0, "created": created, "skipped": skipped, "reason": "" if created else "لا يوجد تاريخ كافٍ لأي من مباريات اليوم."}
+
+
+def _load_today_from_repo(date_str: str) -> int:
+    """يحمّل توقعات اليوم المحفوظة في الريبو (تفادي طلبات API عند كل تشغيل)."""
+    try:
+        from services import repo_state
+
+        data = repo_state.read_json(TODAY_CACHE) or {}
+        if data.get("date") != date_str:
+            return 0
+        n = 0
+        for item in data.get("predictions", []):
+            store.save_prediction({**item, "status": item.get("status") or "draft"})
+            n += 1
+        return n
+    except Exception:
+        return 0
+
+
+def _save_today_to_repo(date_str: str) -> None:
+    try:
+        from services import repo_state
+
+        rows = [p for p in store.predictions_by_status(None, limit=400) if (p.get("kickoff") or "")[:10] == date_str]
+        payload = {
+            "date": date_str,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "predictions": [
+                {
+                    "fixture_id": r["fixture_id"],
+                    "sport": r["sport"],
+                    "kickoff": r["kickoff"],
+                    "league_name": r["league_name"],
+                    "home_name": r["home_name"],
+                    "away_name": r["away_name"],
+                    "p_home": r["p_home"],
+                    "p_draw": r["p_draw"],
+                    "p_away": r["p_away"],
+                    "lambda_home": r["lambda_home"],
+                    "lambda_away": r["lambda_away"],
+                    "pick": r["pick"],
+                    "pick_confidence": r["pick_confidence"],
+                    "model_matches": r["model_matches"],
+                    "data_note": r["data_note"],
+                    "status": r["status"],
+                }
+                for r in rows
+            ],
+        }
+        repo_state.write_json(TODAY_CACHE, payload, "today snapshot")
+    except Exception:
+        pass
 
 
 def analyze(home_name: str, away_name: str) -> Dict[str, Any]:

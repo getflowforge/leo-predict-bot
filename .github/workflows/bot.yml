@@ -51,4 +51,12 @@ jobs:
           DATABASE_PATH: data/leo.db
           LEO_MODE: bot
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: timeout 21000 python bot.py || true
+        run: |
+          set +e
+          END=$((SECONDS+20700))
+          while [ $SECONDS -lt $END ]; do
+            timeout 3500 python bot.py
+            code=$?
+            echo "bot exited with code $code — restarting in 10s"
+            sleep 10
+          done

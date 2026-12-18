@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 import requests
@@ -27,7 +28,24 @@ def _headers() -> Dict[str, str]:
     return h
 
 
+def _read_via_api(path: str, timeout: int = 20) -> Optional[Any]:
+    if not TOKEN:
+        return None
+    try:
+        r = requests.get(f"https://api.github.com/repos/{REPO}/contents/{path}", headers=_headers(), timeout=timeout)
+        if r.status_code == 200:
+            payload = r.json()
+            if payload.get("content"):
+                return json.loads(base64.b64decode(payload["content"]).decode())
+    except Exception:
+        pass
+    return None
+
+
 def read_json(path: str, timeout: int = 20) -> Optional[Any]:
+    fresh = _read_via_api(path, timeout)
+    if fresh is not None:
+        return fresh
     try:
         r = requests.get(f"{RAW_BASE}/{path}?t={os.urandom(4).hex()}", timeout=timeout)
         if r.status_code == 200:
@@ -72,3 +90,21 @@ def write_settings(settings: Dict[str, Any]) -> bool:
 
 def read_predictions_log() -> Dict[str, Any]:
     return read_json(LOG_PATH) or {}
+
+
+PUBLISHED_PATH = "data/published.json"
+
+
+def read_published() -> Dict[str, Any]:
+    return read_json(PUBLISHED_PATH) or {"fixtures": []}
+
+
+def mark_published(fixture_id: str) -> bool:
+    data = read_published()
+    fixtures = set(data.get("fixtures") or [])
+    if fixture_id in fixtures:
+        return False
+    fixtures.add(fixture_id)
+    data["fixtures"] = sorted(fixtures)[-500:]
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    return write_json(PUBLISHED_PATH, data, "published log")
