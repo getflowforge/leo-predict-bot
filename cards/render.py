@@ -486,6 +486,7 @@ def render_daily_card(
     promo_text: str = "",
     skipped_count: int = 0,
     subtitle: str = "تحليل بالأرقام والإحصائيات",
+    match_count: Optional[int] = None,
 ) -> bytes:
     """كارت جامع طولي: صف لكل ماتش — الشعارين، الوقت، ونسبة الفريق الأرجح."""
     img = Image.new("RGB", (DAILY_W, DAILY_H), BG)
@@ -506,7 +507,8 @@ def render_daily_card(
     draw_text(d, (DAILY_W // 2, 158), ar(subtitle), _fit_font(ar(subtitle), "Tajawal-Regular.ttf", 30, 22, 700), MUTED, anchor="ma")
     d.line([(DAILY_W // 2 - 110, 200), (DAILY_W // 2 + 110, 200)], fill=GOLD_DARK, width=2)
     draw_text(d, (DAILY_W // 2, 224), date_text, _font("Tajawal-Medium.ttf", 30), GOLD_LIGHT, anchor="ma")
-    head = ar(f"مباريات اليوم — {len(rows)} ماتش")
+    total_matches = match_count if match_count is not None else len([r for r in rows if r.get("type") != "header"])
+    head = ar(f"مباريات اليوم — {total_matches} ماتش")
     draw_text(d, (DAILY_W // 2, 282), head, _fit_font(head, "Tajawal-Bold.ttf", 34, 24, 760), TEXT, anchor="ma")
 
     top = 348
@@ -514,9 +516,15 @@ def render_daily_card(
     avail = bottom_limit - top
     n = max(len(rows), 1)
     row_h = max(78, min(150, avail // n))
-    start_y = top + (20 if n <= 6 else max(0, (avail - row_h * n) // 2))
+    start_y = top + (30 if n <= 8 else max(0, (avail - row_h * n) // 2))
     for i, r in enumerate(rows):
         y = start_y + i * row_h
+        if r.get("type") == "header":
+            hdr = ar(r.get("text") or "")
+            draw_text(d, (DAILY_W // 2, y + row_h // 2), hdr,
+                      _fit_font(hdr, "Tajawal-Bold.ttf", 32, 20, 760), GOLD_LIGHT, anchor="mm")
+            d.line([(160, y + row_h - 14), (DAILY_W - 160, y + row_h - 14)], fill=(70, 58, 24), width=1)
+            continue
         if i % 2 == 0:
             _rounded_rect(d, [56, y + 4, DAILY_W - 56, y + row_h - 6], 16, fill=(15, 15, 18))
         cy = y + row_h // 2

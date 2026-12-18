@@ -16,6 +16,25 @@ import config  # noqa: E402
 from cards.render import render_daily_card, render_football_card  # noqa: E402
 from services import logos, promo, publisher  # noqa: E402
 
+MAJOR_LEAGUES = {
+    "serie a", "الدوري الإيطالي", "la liga", "laliga", "primera division", "الدوري الإسباني",
+    "premier league (england)", "الدوري الإنجليزي", "premier league england",
+    "bundesliga", "الدوري الألماني", "ligue 1", "الدوري الفرنسي",
+    "egyptian premier league", "الدوري المصري", "الدوري المصري الممتاز",
+    "uefa champions league", "champions league", "دوري أبطال أوروبا",
+    "uefa europa league", "europa league", "الدوري الأوروبي",
+    "egypt cup", "كأس مصر", "fa cup", "copa del rey", "coppa italia", "dfb pokal",
+    "coupe de france", "uefa conference league",
+    "atp", "wta", "grand slam", "australian open", "roland garros", "wimbledon", "us open",
+}
+
+
+def _is_major(league: str) -> bool:
+    name = (league or "").strip().lower()
+    if name in MAJOR_LEAGUES:
+        return True
+    return any(k in name for k in ("champions league", "europa league", "grand slam", "atp", "wta"))
+
 AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
              7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
 
@@ -44,10 +63,14 @@ def main() -> int:
         data = json.load(fh)
     seen = set()
     preds = []
+    skipped_league = 0
     for p in data.get("predictions", []):
         if not str(p.get("kickoff") or "").startswith(args.day):
             continue
         if str(p.get("fixture_id") or "").startswith("analysis:"):
+            continue
+        if not _is_major(p.get("league_name")):
+            skipped_league += 1
             continue
         key = f"{p.get('home_name')}|{p.get('away_name')}"
         if key in seen:
@@ -56,6 +79,12 @@ def main() -> int:
         preds.append(p)
     preds.sort(key=lambda p: str(p.get("kickoff")))
 
+    # تجميع بدوري كل دوري: الدوريات مرتبة بأول وقت بداية، وجوه كل دوري بوقت البداية
+    order = {}
+    for idx, p in enumerate(preds):
+        lg = p.get("league_name") or ""
+        order.setdefault(lg, str(p.get("kickoff")))
+    preds.sort(key=lambda p: (order.get(p.get("league_name") or "", ""), str(p.get("kickoff"))))
     rows, skipped, usable = [], 0, []
     for p in preds:
         hb = logos.football_logo(p.get("home_id"))
@@ -68,7 +97,10 @@ def main() -> int:
             [(p.get("home_name"), probs["home"]), ("تعادل", probs["draw"]), (p.get("away_name"), probs["away"])],
             key=lambda x: x[1],
         )
+        if not rows or rows[-1].get("league") != (p.get("league_name") or ""):
+            rows.append({"type": "header", "text": p.get("league_name") or "", "league": p.get("league_name") or ""})
         rows.append({
+            "league": p.get("league_name") or "",
             "home_name": p.get("home_name"), "away_name": p.get("away_name"),
             "home_badge": hb, "away_badge": ab,
             "time_text": _time_text(p.get("kickoff")),
@@ -82,11 +114,12 @@ def main() -> int:
         rows=rows,
         promo_text=promo.card_line(),
         skipped_count=skipped,
+        match_count=len(usable),
     )
     daily_path = os.path.join(args.out, "daily_card.png")
     with open(daily_path, "wb") as fh:
         fh.write(png)
-    print("DAILY", daily_path, "rows:", len(rows), "skipped(no badges):", skipped)
+    print("DAILY", daily_path, "matches:", len(usable), "skipped(no badges):", skipped, "skipped(not major):", skipped_league)
 
     top = sorted(usable, key=lambda x: x[0].get("pick_confidence") or 0, reverse=True)[:3]
     for i, (p, hb, ab, probs) in enumerate(top, 1):
