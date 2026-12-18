@@ -372,7 +372,7 @@ def render_football_card(
     # ملاحظة البيانات + التاريخ
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text_ltr(img, (W // 2, 1196 + _i * 44), _line, _fit_font(_line, "Tajawal-Bold.ttf", 30, 18, 900), anchor="ma")
+            draw_gold_text(img, (W // 2, 1196 + _i * 44), ar(_line), _fit_font(_line, "Tajawal-Bold.ttf", 30, 18, 900), anchor="ma")
     draw_text(d, (W // 2, 1300), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
 
     buf = io.BytesIO()
@@ -469,7 +469,7 @@ def render_tennis_card(
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text_ltr(img, (W // 2, 1246 + _i * 44), _line, _fit_font(_line, "Tajawal-Bold.ttf", 30, 18, 900), anchor="ma")
+            draw_gold_text(img, (W // 2, 1246 + _i * 44), ar(_line), _fit_font(_line, "Tajawal-Bold.ttf", 30, 18, 900), anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
