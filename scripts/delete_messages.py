@@ -30,17 +30,12 @@ def main() -> int:
     ok = fail = 0
     for mid in ids:
         try:
-            res = publisher._call("deleteMessage", {"chat_id": config.CHANNEL_ID, "message_id": mid})
-        except Exception as exc:
-            print("FAIL", mid, exc)
-            fail += 1
-            continue
-        if res.get("ok"):
+            publisher._call("deleteMessage", {"chat_id": config.CHANNEL_ID, "message_id": mid})
             ok += 1
             print("DELETED", mid)
-        else:
+        except Exception as exc:
             fail += 1
-            print("FAIL", mid, res.get("description"))
+            print("FAIL", mid, exc)
         time.sleep(0.7)
     print(f"DELETE_RESULT ok={ok} fail={fail}")
     return 0
