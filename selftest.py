@@ -99,6 +99,13 @@ def db_check() -> str:
 def main() -> int:
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     print("=== LEO PREDICT selftest ===")
+    store.init_db()
+    try:
+        import bootstrap
+
+        print("bootstrap:", bootstrap.bootstrap())
+    except Exception as exc:
+        print("bootstrap فشل:", exc)
     print("python:", sys.version.split()[0])
     checks = [
         ("telegram", telegram_check),
