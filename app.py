@@ -99,8 +99,9 @@ def main() -> None:
     store.log("info", f"تشغيل LEO PREDICT — الوضع {config.MODE}", "app")
     mode = config.MODE
 
-    if mode in ("all", "web"):
+    if mode == "all":
         threading.Thread(target=_scheduler_loop, name="scheduler", daemon=True).start()
+    if mode in ("all", "web"):
         threading.Thread(target=_keepalive_loop, name="keepalive", daemon=True).start()
 
     if mode in ("all", "bot"):

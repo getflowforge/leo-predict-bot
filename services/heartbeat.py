@@ -33,6 +33,45 @@ def note_error(err: str) -> None:
     STATE["last_error"] = err[:500]
 
 
+def apply_repo_settings() -> None:
+    """يقرأ إعدادات اللوحة من الريبو ويطبّقها على قاعدة البيانات المحلية."""
+    try:
+        from services import repo_state
+
+        s = repo_state.read_settings()
+        if not s:
+            return
+        for key in ("publish_enabled", "auto_publish_enabled", "review_required", "sport_filter"):
+            if key in s:
+                store.set_setting(key, str(s[key]))
+        if "promo_active" in s:
+            store.sync_env_promo(config.PROMO_CODE, bool(s["promo_active"]), config.PROMO_CODE_VALUE)
+    except Exception:
+        pass
+
+
+def _publish_log() -> None:
+    """يكتب سجل التوقعات المنشورة + نتائجها في الريبو (تقرأه اللوحة)."""
+    try:
+        from services import repo_state
+
+        report = store.accuracy_report(limit=200)
+        repo_state.write_json(
+            "data/predictions_log.json",
+            {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "accuracy": report["accuracy"],
+                "graded": report["graded"],
+                "hits": report["hits"],
+                "pending": report["pending"],
+                "items": report["items"][:200],
+            },
+            "predictions log",
+        )
+    except Exception:
+        pass
+
+
 def payload() -> Dict[str, Any]:
     now = datetime.now(timezone.utc)
     return {
@@ -82,11 +121,13 @@ def _commit(data: Dict[str, Any]) -> None:
 def _loop(interval_seconds: int = 300) -> None:
     while True:
         try:
+            apply_repo_settings()
             data = payload()
             os.makedirs(os.path.join(config.BASE_DIR, "data"), exist_ok=True)
             with open(os.path.join(config.BASE_DIR, PATH_IN_REPO), "w", encoding="utf-8") as fh:
                 json.dump(data, fh, ensure_ascii=False, indent=1)
             _commit(data)
+            _publish_log()
         except Exception:
             pass
         time.sleep(interval_seconds)

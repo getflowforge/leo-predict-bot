@@ -17,7 +17,7 @@ from flask import Flask, flash, redirect, render_template_string, request, sessi
 
 import config
 from data import store, tennis_api
-from services import predictor, publisher
+from services import predictor, publisher, repo_state
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET", "leo-predict-local-secret")
@@ -189,6 +189,19 @@ def publish_one(pred_id: int):
 def accuracy_page():
     sport = request.args.get("sport") or None
     report = store.accuracy_report(sport=sport)
+    remote = repo_state.read_predictions_log()
+    if remote.get("items") and not report["items"]:
+        items = remote["items"]
+        if sport:
+            items = [i for i in items if i.get("sport") == sport]
+        graded = [i for i in items if i.get("hit") is not None]
+        report = {
+            "items": items,
+            "graded": len(graded),
+            "hits": sum(1 for i in graded if i.get("hit")),
+            "accuracy": (sum(1 for i in graded if i.get("hit")) / len(graded)) if graded else None,
+            "pending": len(items) - len(graded),
+        }
     rows = ""
     for r in report["items"][:100]:
         actual_map = {"home": "فوز الأرض", "draw": "تعادل", "away": "فوز الضيف", None: "لم تُلعب"}
@@ -223,7 +236,16 @@ def settings_page():
         store.set_setting("auto_publish_enabled", "1" if request.form.get("auto_publish_enabled") else "0")
         store.set_setting("review_required", "1" if request.form.get("review_required") else "0")
         store.set_setting("sport_filter", request.form.get("sport_filter", "both"))
-        flash("تم الحفظ")
+        settings = {
+            "publish_enabled": store.get_setting("publish_enabled", "0"),
+            "auto_publish_enabled": store.get_setting("auto_publish_enabled", "0"),
+            "review_required": store.get_setting("review_required", "1"),
+            "sport_filter": store.get_setting("sport_filter", "both"),
+            "promo_active": store.get_setting("promo_active", "1") == "1",
+            "updated_at": datetime.utcnow().isoformat(),
+        }
+        ok = repo_state.write_settings(settings)
+        flash("تم الحفظ" + (" — اتزامن مع البوت" if ok else " — محليًا فقط (توكن الريبو مش متظبط)"))
         return redirect(url_for("settings_page"))
     p = store.get_setting("publish_enabled", "0") == "1"
     a = store.get_setting("auto_publish_enabled", "0") == "1"
@@ -276,6 +298,24 @@ def promo_page():
                 store.update_promo(promo_id, hidden=0 if row["hidden"] else 1)
         elif action == "delete":
             store.delete_promo(int(request.form["id"]))
+        elif action == "toggle_env":
+            code = request.form.get("code", config.PROMO_CODE)
+            rows_map = {r["code"]: r for r in store.list_promos()}
+            row = rows_map.get(code)
+            new_state = not (row and row["active"])
+            store.sync_env_promo(code, new_state, config.PROMO_CODE_VALUE)
+            store.set_setting("promo_active", "1" if new_state else "0")
+            repo_state.write_settings(
+                {
+                    "publish_enabled": store.get_setting("publish_enabled", "0"),
+                    "auto_publish_enabled": store.get_setting("auto_publish_enabled", "0"),
+                    "review_required": store.get_setting("review_required", "1"),
+                    "sport_filter": store.get_setting("sport_filter", "both"),
+                    "promo_active": new_state,
+                    "updated_at": datetime.utcnow().isoformat(),
+                }
+            )
+            flash(f"{code}: {'مفعّل' if new_state else 'موقوف'}")
         return redirect(url_for("promo_page"))
 
     rows = store.list_promos()
@@ -292,7 +332,16 @@ def promo_page():
             f"<button name='action' value='hide'>إظهار/إخفاء</button> "
             f"<button name='action' value='delete'>حذف</button></form></td></tr>"
         )
-    body = f"""<div class="card"><h3>إنشاء كود</h3>
+    env_row = next((r for r in rows if r["code"] == config.PROMO_CODE), None)
+    env_state = "مفعّل" if (env_row and env_row["active"]) else "موقوف"
+    body = f"""<div class="card" style="margin-bottom:16px">
+      <h3>كود البيئة {config.PROMO_CODE}</h3>
+      <div class="row"><span class="pill {'ok' if env_state == 'مفعّل' else 'off'}">{env_state}</span>
+      <form class="inline" method="post"><input type="hidden" name="action" value="toggle_env">
+      <input type="hidden" name="code" value="{config.PROMO_CODE}">
+      <button type="submit">{'إيقاف' if env_state == 'مفعّل' else 'تفعيل'}</button></form></div>
+      <p class="small">التحكم بيتزامن مع البوت عبر الريبو.</p></div>
+    <div class="card"><h3>إنشاء كود</h3>
     <form method="post" class="row">
       <input type="hidden" name="action" value="create">
       <input name="code" placeholder="CODE" required>
