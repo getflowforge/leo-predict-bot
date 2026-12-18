@@ -22,6 +22,13 @@ from services import predictor, publisher, repo_state
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET", "leo-predict-local-secret")
 
+# تهيئة قاعدة البيانات عند الاستيراد (مهم على الاستضافات بدون عملية تشغيل دائمة)
+try:
+    store.init_db()
+    store.sync_env_promo(config.PROMO_CODE, config.PROMO_CODE_ACTIVE, config.PROMO_CODE_VALUE)
+except Exception:
+    pass
+
 BASE_CSS = """
 :root { --bg:#09090b; --panel:#121216; --gold:#d4af37; --gold-l:#f5d880; --text:#f0f0f2; --muted:#9a9ca2; }
 * { box-sizing:border-box; }
@@ -247,6 +254,11 @@ def settings_page():
         ok = repo_state.write_settings(settings)
         flash("تم الحفظ" + (" — اتزامن مع البوت" if ok else " — محليًا فقط (توكن الريبو مش متظبط)"))
         return redirect(url_for("settings_page"))
+    remote_settings = repo_state.read_settings()
+    if remote_settings:
+        for key in ("publish_enabled", "auto_publish_enabled", "review_required", "sport_filter"):
+            if key in remote_settings:
+                store.set_setting(key, str(remote_settings[key]))
     p = store.get_setting("publish_enabled", "0") == "1"
     a = store.get_setting("auto_publish_enabled", "0") == "1"
     r = store.get_setting("review_required", "1") == "1"
@@ -318,6 +330,9 @@ def promo_page():
             flash(f"{code}: {'مفعّل' if new_state else 'موقوف'}")
         return redirect(url_for("promo_page"))
 
+    remote_settings = repo_state.read_settings()
+    if "promo_active" in remote_settings:
+        store.sync_env_promo(config.PROMO_CODE, bool(remote_settings["promo_active"]), config.PROMO_CODE_VALUE)
     rows = store.list_promos()
     trs = ""
     for r in rows:
