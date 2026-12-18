@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 import requests
@@ -203,3 +203,28 @@ def send_text(text: str, chat_id: Optional[str] = None) -> Dict[str, Any]:
         return {"ok": False, "error": "مفيش قناة"}
     result = _call("sendMessage", data={"chat_id": target, "text": text})
     return {"ok": True, "message_id": result.get("message_id")}
+
+
+def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, float], history_matches: int) -> str:
+    """كارت تنس لتحليل بالاسمين — نفس هوية الكروت (أسود/ذهبي) وبدون أي رقم مخترع."""
+    from cards.render import render_tennis_card
+    from data import tennis_api
+    from engines.tennis import build_ratings
+
+    elo_a, elo_b = _tennis_elos(player_a, player_b)
+    png = render_tennis_card(
+        tournament="تحليل مباشر",
+        surface="كل الأرضيات",
+        player_a=player_a,
+        player_b=player_b,
+        match_time_text=_kickoff_text(datetime.now(timezone.utc).isoformat()),
+        probs={"a": probs["a"], "b": probs["b"]},
+        elo_a=elo_a or 0,
+        elo_b=elo_b or 0,
+        data_note=f"إيلو من {history_matches} مباراة حقيقية",
+    )
+    out = os.path.join(config.CARDS_DIR, f"tennis_analysis_{abs(hash((player_a, player_b))) % 100000}.png")
+    os.makedirs(config.CARDS_DIR, exist_ok=True)
+    with open(out, "wb") as fh:
+        fh.write(png)
+    return out

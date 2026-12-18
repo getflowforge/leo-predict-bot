@@ -1,0 +1,230 @@
+"""النشر على تليجرام — عبر Bot API مباشرة، عشان يشتغل من البوت ومن الداشبورد.
+
+- مفيش نشر إلا لو النشر مفتوح (settings.publish_enabled) والتوقع معتمد (approved).
+- الكارت بيتولد من بيانات حقيقية، والنص بيلخص الاحتمالات.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
+
+import requests
+
+import config
+from cards.render import render_football_card, render_tennis_card
+from services import logos
+from data import store
+
+API = "https://api.telegram.org/bot{token}/{method}"
+CARD_DIR = os.path.join(config.BASE_DIR, "data", "cards")
+os.makedirs(CARD_DIR, exist_ok=True)
+
+
+def _call(method: str, data: Optional[Dict[str, Any]] = None, files: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if not config.BOT_TOKEN:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN غير مضبوط")
+    resp = requests.post(API.format(token=config.BOT_TOKEN, method=method), data=data or {}, files=files, timeout=60)
+    payload = resp.json()
+    if not payload.get("ok"):
+        raise RuntimeError(f"Telegram {method} فشل: {payload.get('description')}")
+    return payload.get("result", {})
+
+
+_AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
+              7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
+
+
+def _kickoff_text(iso: Optional[str]) -> str:
+    """تاريخ ووقت المباراة بتوقيت القاهرة وبشكل عربي مقروء."""
+    if not iso:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
+        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · {dt.strftime('%H:%M')} القاهرة"
+    except Exception:
+        return iso[:16].replace("T", " ")
+
+
+def _fmt_pct(value: Optional[float]) -> str:
+    return f"{round((value or 0) * 100)}%"
+
+
+def _pick_label(pick: str, home: str, away: str) -> str:
+    return {"home": f"فوز {home}", "draw": "تعادل", "away": f"فوز {away}"}.get(pick, pick)
+
+
+def caption_for(pred: Dict[str, Any]) -> str:
+    lines = [
+        f"👑 LEO PREDICT — {pred.get('league_name') or 'تحليل'}",
+        f"{pred.get('home_name')} × {pred.get('away_name')}",
+        "",
+        f"فوز صاحب الأرض: {_fmt_pct(pred.get('p_home'))}",
+        f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
+        f"فوز الضيف: {_fmt_pct(pred.get('p_away'))}",
+        "",
+        f"التوقع: {_pick_label(pred.get('pick',''), pred.get('home_name',''), pred.get('away_name',''))} "
+        f"({_fmt_pct(pred.get('pick_confidence'))})",
+        f"الأهداف المتوقعة: {pred.get('lambda_home', 0):.2f} — {pred.get('lambda_away', 0):.2f}",
+        "",
+        f"البيانات: {pred.get('data_note') or 'نموذج إحصائي'}",
+        "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
+    ]
+    return "\n".join(lines)
+
+
+def _tennis_elos(player_a: str, player_b: str):
+    """تصنيف إيلو الحقيقي للاعبين من سجل المباريات المخزون (لو متاح)."""
+    try:
+        from data import tennis_api
+        from engines.tennis import build_ratings
+
+        hist = tennis_api.history()
+        table = build_ratings(hist)
+        names = {}
+        for m in hist:
+            names[(m.get("winner_name") or "").lower()] = m.get("winner_id")
+            names[(m.get("loser_name") or "").lower()] = m.get("loser_id")
+        a_id = names.get((player_a or "").lower())
+        b_id = names.get((player_b or "").lower())
+        ra = table.players[a_id].blended(None) if a_id in table.players else None
+        rb = table.players[b_id].blended(None) if b_id in table.players else None
+        return ra, rb
+    except Exception:
+        return None, None
+
+
+def build_card(pred: Dict[str, Any]) -> str:
+    """يبني كارت PNG ويحفظه، ويرجع المسار."""
+    path = os.path.join(CARD_DIR, f"pred_{pred['id']}.png")
+    fixture = store.get_fixture(pred.get("fixture_id")) or {}
+    home_badge = logos.football_logo(fixture.get("home_id")) if pred.get("sport") == "football" else None
+    away_badge = logos.football_logo(fixture.get("away_id")) if pred.get("sport") == "football" else None
+    if pred.get("sport") == "tennis":
+        elo_a, elo_b = _tennis_elos(pred.get("home_name", ""), pred.get("away_name", ""))
+        png = render_tennis_card(
+            tournament=pred.get("league_name") or "",
+            surface=pred.get("data_note", ""),
+            player_a=pred.get("home_name", ""),
+            player_b=pred.get("away_name", ""),
+            match_time_text=_kickoff_text(pred.get("kickoff")),
+            probs={"a": pred.get("p_home") or 0, "b": pred.get("p_away") or 0},
+            elo_a=elo_a or 0, elo_b=elo_b or 0,
+        )
+    else:
+        png = render_football_card(
+            league_name=pred.get("league_name") or "",
+            home_name=pred.get("home_name") or "",
+            away_name=pred.get("away_name") or "",
+            kickoff_text=_kickoff_text(pred.get("kickoff")),
+            probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
+            lambda_home=pred.get("lambda_home") or 0,
+            lambda_away=pred.get("lambda_away") or 0,
+            home_badge=home_badge,
+            away_badge=away_badge,
+            data_note=pred.get("data_note") or "",
+        )
+    with open(path, "wb") as fh:
+        fh.write(png)
+    return path
+
+
+def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
+    """ينشر توقع واحد بعد التأكد من الحالة والإعدادات."""
+    pred = store.get_prediction(pred_id)
+    if not pred:
+        return {"ok": False, "error": "التوقع غير موجود"}
+    if store.get_setting("publish_enabled", "0") != "1":
+        return {"ok": False, "error": "النشر متوقف من لوحة التحكم"}
+    if store.get_setting("review_required", "1") == "1" and pred["status"] not in ("approved",):
+        return {"ok": False, "error": "التوقع محتاج موافقة قبل النشر (المراجعة مطلوبة)"}
+
+    target = chat_id or config.CHANNEL_ID
+    if not target:
+        return {"ok": False, "error": "مفيش قناة نشر متظبطة (TELEGRAM_CHANNEL_ID)"}
+
+    if store.is_published(pred.get("fixture_id") or ""):
+        store.set_prediction_status(pred_id, "published")
+        return {"ok": False, "error": "already published (database)", "already_published": True}
+
+    try:
+        from services import repo_state
+
+        published = set((repo_state.read_published() or {}).get("fixtures") or [])
+        if pred.get("fixture_id") in published:
+            store.set_prediction_status(pred_id, "published")
+            return {"ok": False, "error": "المباراة دي اتنشرت قبل كده (سجل الريبو)", "already_published": True}
+    except Exception:
+        pass
+
+    card_path = build_card(pred)
+    with open(card_path, "rb") as fh:
+        result = _call(
+            "sendPhoto",
+            data={"chat_id": target, "caption": caption_for(pred), "parse_mode": "HTML"},
+            files={"photo": fh},
+        )
+    store.set_prediction_status(
+        pred_id, "published",
+        published_at=datetime.utcnow().isoformat(),
+        channel_message_id=result.get("message_id"),
+        card_path=card_path,
+    )
+    store.mark_published_db(pred.get("fixture_id") or "", result.get("message_id"), str(target))
+    try:
+        from services import repo_state
+
+        repo_state.mark_published(pred.get("fixture_id") or "")
+    except Exception:
+        pass
+    store.log("info", f"نشر توقع #{pred_id} على {target}", "publisher")
+    return {"ok": True, "message_id": result.get("message_id"), "card": card_path}
+
+
+def publish_pending(chat_id: Optional[str] = None) -> Dict[str, Any]:
+    pending = store.predictions_by_status("approved", limit=50)
+    sent, failed = 0, []
+    for pred in pending:
+        try:
+            res = publish(pred["id"], chat_id=chat_id)
+            if res.get("ok"):
+                sent += 1
+            else:
+                failed.append(res.get("error"))
+        except Exception as exc:  # pragma: no cover
+            failed.append(str(exc))
+            store.log("error", f"فشل نشر توقع #{pred['id']}: {exc}", "publisher")
+    return {"ok": True, "sent": sent, "failed": failed}
+
+
+def send_text(text: str, chat_id: Optional[str] = None) -> Dict[str, Any]:
+    target = chat_id or config.CHANNEL_ID
+    if not target:
+        return {"ok": False, "error": "مفيش قناة"}
+    result = _call("sendMessage", data={"chat_id": target, "text": text})
+    return {"ok": True, "message_id": result.get("message_id")}
+
+
+def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, float], history_matches: int) -> str:
+    """كارت تنس لتحليل بالاسمين — نفس هوية الكروت (أسود/ذهبي) وبدون أي رقم مخترع."""
+    from cards.render import render_tennis_card
+    from data import tennis_api
+    from engines.tennis import build_ratings
+
+    elo_a, elo_b = _tennis_elos(player_a, player_b)
+    png = render_tennis_card(
+        tournament="تحليل مباشر",
+        surface="كل الأرضيات",
+        player_a=player_a,
+        player_b=player_b,
+        match_time_text=_kickoff_text(datetime.now(timezone.utc).isoformat()),
+        probs={"a": probs["a"], "b": probs["b"]},
+        elo_a=elo_a or 0,
+        elo_b=elo_b or 0,
+        data_note=f"إيلو من {history_matches} مباراة حقيقية",
+    )
+    out = os.path.join(config.CARDS_DIR, f"tennis_analysis_{abs(hash((player_a, player_b))) % 100000}.png")
+    os.makedirs(config.CARDS_DIR, exist_ok=True)
+    with open(out, "wb") as fh:
+        fh.write(png)
+    return out

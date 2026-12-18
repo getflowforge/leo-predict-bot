@@ -266,6 +266,57 @@ async def send_prediction_card(update: Update, card_path: str, caption: str) -> 
         await update.message.reply_photo(photo=fh, caption=caption, parse_mode=ParseMode.HTML)
 
 
+async def analyze_tennis(update: Update, first: str, second: str) -> None:
+    """تحليل مباراة تنس بالاسمين — إيلو حسب الأرض، من سجل مباريات حقيقي."""
+    from data import tennis_api
+    from engines.tennis import build_ratings, predict_upcoming
+    from services import detect as sport_detect
+
+    a = sport_detect.find_tennis_player(first)
+    b = sport_detect.find_tennis_player(second)
+    if not a or not b:
+        await update.message.reply_text(f"مفيش بيانات كافية لـ«{first}» و«{second}» في سجل التنس.")
+        return
+    try:
+        import asyncio
+
+        hist = tennis_api.history()
+        table = build_ratings(hist)
+
+        def build():
+            probs = predict_upcoming(table, a[1], b[1], None)
+            return probs, publisher.build_tennis_analysis_card(a[0], b[0], probs, len(hist))
+
+        probs, card = await asyncio.to_thread(build)
+        if not probs:
+            from engines.tennis import MIN_MATCHES_FOR_PREDICTION
+
+            ra = table.players.get(a[1])
+            rb = table.players.get(b[1])
+            await update.message.reply_text(
+                f"🎾 {a[0]} × {b[0]}\n\n"
+                f"مفيش بيانات كافية للتوقع: {a[0]} عنده {ra.matches if ra else 0} مباراة و"
+                f"{b[0]} عنده {rb.matches if rb else 0} مباراة في سجل الـ٣٠ يوم الأخيرة "
+                f"(الحد الأدنى {MIN_MATCHES_FOR_PREDICTION}).\n"
+                "مش هطلع رقم من غير بيانات كفاية."
+            )
+            return
+        caption = (
+            f"🎾 <b>LEO PREDICT</b> — تحليل تنس\n"
+            f"<b>{html.escape(a[0])} × {html.escape(b[0])}</b>\n\n"
+            f"فوز {html.escape(a[0])}: <b>{probs['a']*100:.0f}%</b> · فوز {html.escape(b[0])}: <b>{probs['b']*100:.0f}%</b>\n"
+            f"تصنيف إيلو: {probs.get('elo_a', 0):.0f} — {probs.get('elo_b', 0):.0f}\n"
+            f"محسوب من {len(hist)} مباراة حقيقية"
+        )
+        if card:
+            await send_prediction_card(update, card, caption)
+        else:
+            await update.message.reply_text(caption, parse_mode=ParseMode.HTML)
+    except Exception as exc:
+        store.log("error", f"تحليل تنس فشل: {exc}", "bot")
+        await update.message.reply_text("حصل خطأ في تحليل التنس، جرّب تاني.")
+
+
 async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     args = context.args
     if not args or "vs" not in " ".join(args).lower():
@@ -283,11 +334,17 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("الصيغة: /analyze ليفربول vs مانشستر سيتي")
         return
 
+    from services import detect as sport_detect
+
+    sport = sport_detect.detect_sport(home, away)
+    if sport == "tennis":
+        await analyze_tennis(update, home, away)
+        return
+
     result = predictor.analyze(home, away)
     if not result:
         await update.message.reply_text(
-            "مفيش بيانات كافية للفريقين دول في المخزن، فمش هطلع توقع.\n"
-            "جرب أسماء زي: ليفربول، أرسنال، ريال مدريد، برشلونة، الأهلي، الزمالك (بالإنجليزية أسهل)."
+            f"مفيش بيانات كافية لـ«{home}» و«{away}» — لا في الكورة ولا في التنس، فمش هطلع توقع."
         )
         return
     probs = result["probs"]
