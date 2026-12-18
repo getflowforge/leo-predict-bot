@@ -114,7 +114,7 @@ def tennis_card() -> str:
         surface="Clay",
         player_a=name_a,
         player_b=name_b,
-        match_time_text="",
+        match_time_text=kickoff_text("2026-12-18T19:45:00+00:00"),
         small_sample="عينة صغيرة — بيانات حقيقية",
         probs={"a": pa, "b": 1 - pa},
         elo_a=table.get(id_a).blended(None),
