@@ -30,11 +30,10 @@ HISTORY = os.path.join(ROOT, "data", "tennis_history.json")
 
 
 def kickoff_text(iso: str) -> str:
-    try:
-        dt = datetime.fromisoformat((iso or "").replace("Z", "+00:00"))
-        return dt.strftime("%d %B %Y · %H:%M UTC")
-    except Exception:
-        return ""
+    """نفس الفانكشن اللي النشر بيستخدمها: عربي + توقيت القاهرة."""
+    from services.publisher import _kickoff_text
+
+    return _kickoff_text(iso)
 
 
 def football_card() -> str:
