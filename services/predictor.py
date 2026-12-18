@@ -70,12 +70,55 @@ def data_span(league_id: int) -> Dict[str, Any]:
     return {"n": len(rows), "first": dates[0][:10], "last": dates[-1][:10]}
 
 
+def fetch_today_from_api(date_str: str) -> int:
+    """جلب مباريات يوم معيّن من API-Football (متاح على الباقة المجانية عبر تاريخ اليوم)."""
+    try:
+        items = api_football.fixtures_for_date(date_str)
+    except Exception as exc:
+        store.log("error", f"جلب مباريات {date_str} فشل: {exc}", "predictor")
+        return 0
+    n = api_football.store_fixtures(items)
+    store.log("info", f"جلب {n} مباراة ليوم {date_str} من API-Football", "predictor")
+    return n
+
+
+LEAGUE_FETCH_CAP = 12          # حماية للحد اليومي (١٠٠ طلب)
+_league_fetch_attempts: Dict[int, bool] = {}
+
+
+def ensure_league_model(league_id: int, league_name: str = "") -> Optional[ModelParams]:
+    """لو الدوري مش في المخزن، بنجيب موسم 2024 أو 2023 (متاحين على الباقة المجانية) ونبني نموذج."""
+    model = league_model(league_id)
+    if model:
+        return model
+    if _league_fetch_attempts.get(league_id):
+        return None
+    if sum(1 for v in _league_fetch_attempts.values() if v) >= LEAGUE_FETCH_CAP:
+        return None
+    _league_fetch_attempts[league_id] = True
+    for season in (2024, 2023):
+        try:
+            items = api_football.fixtures_for_league_season(league_id, season)
+        except Exception as exc:
+            store.log("error", f"جلب موسم {season} للدوري {league_id} فشل: {exc}", "predictor")
+            continue
+        if not items:
+            continue
+        store_fixtures = api_football.store_fixtures(items, league_id, league_name, season)
+        if store_fixtures >= MIN_HISTORY:
+            return league_model(league_id)
+    return None
+
+
 def build_for_date(date_str: str) -> Dict[str, Any]:
     """يبني توقعات كل مباريات يوم معين من المباريات المخزنة.
 
     لو مفيش مباريات متاحة (زي الباقة المجانية اللي مالهاش موسم حالي) بيرجع سبب واضح.
     """
     fixtures = store.fixtures_on(date_str)
+    if not fixtures:
+        fetch_today_from_api(date_str)
+        fixtures = store.fixtures_on(date_str)
     if not fixtures:
         return {
             "ok": False,
@@ -95,6 +138,8 @@ def build_for_date(date_str: str) -> Dict[str, Any]:
             continue
         league_id = fx.get("league_id")
         model = league_model(int(league_id)) if league_id else None
+        if not model and league_id:
+            model = ensure_league_model(int(league_id), fx.get("league_name") or "")
         if not model:
             skipped += 1
             continue
