@@ -13,7 +13,7 @@ import requests
 
 import config
 from cards.render import render_football_card, render_tennis_card
-from services import leagues, logos
+from services import leagues, logos, team_names
 from data import store
 
 API = "https://api.telegram.org/bot{token}/{method}"
@@ -59,8 +59,10 @@ def _pick_label(pick: str, home: str, away: str) -> str:
 
 def caption_for(pred: Dict[str, Any]) -> str:
     """قالب الكابشن المعتمد من المستخدم — نفس الترتيب حرفيًا لكل كارت."""
-    home = pred.get("home_name") or ""
-    away = pred.get("away_name") or ""
+    home_raw = pred.get("home_name") or ""
+    away_raw = pred.get("away_name") or ""
+    home = team_names.arabic(home_raw)
+    away = team_names.arabic(away_raw)
     is_tennis = str(pred.get("sport") or "") == "tennis"
     lines = [
         f"👑 LEO PREDICT — {pred.get('league_name') or 'تحليل'}",
@@ -74,14 +76,14 @@ def caption_for(pred: Dict[str, Any]) -> str:
             "",
             f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
         ]
-        elo_a, elo_b = _tennis_elos(home, away)
+        elo_a, elo_b = _tennis_elos(home_raw, away_raw)
         if elo_a or elo_b:
             lines.append(f"تصنيف إيلو: {elo_a:.0f} — {elo_b:.0f}" if (elo_a and elo_b) else f"تصنيف إيلو: {elo_a or elo_b:.0f}")
     else:
         lines += [
-            f"فوز صاحب الأرض: {_fmt_pct(pred.get('p_home'))}",
+            f"فوز {home}: {_fmt_pct(pred.get('p_home'))}",
             f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
-            f"فوز الضيف: {_fmt_pct(pred.get('p_away'))}",
+            f"فوز {away}: {_fmt_pct(pred.get('p_away'))}",
             "",
             f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
             f"الأهداف المتوقعة: {pred.get('lambda_home') or 0:.2f} — {pred.get('lambda_away') or 0:.2f}",
