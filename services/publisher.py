@@ -13,6 +13,7 @@ import requests
 
 import config
 from cards.render import render_football_card, render_tennis_card
+from services import logos
 from data import store
 
 API = "https://api.telegram.org/bot{token}/{method}"
@@ -60,6 +61,9 @@ def caption_for(pred: Dict[str, Any]) -> str:
 def build_card(pred: Dict[str, Any]) -> str:
     """يبني كارت PNG ويحفظه، ويرجع المسار."""
     path = os.path.join(CARD_DIR, f"pred_{pred['id']}.png")
+    fixture = store.get_fixture(pred.get("fixture_id")) or {}
+    home_badge = logos.football_logo(fixture.get("home_id")) if pred.get("sport") == "football" else None
+    away_badge = logos.football_logo(fixture.get("away_id")) if pred.get("sport") == "football" else None
     if pred.get("sport") == "tennis":
         png = render_tennis_card(
             tournament=pred.get("league_name") or "",
@@ -79,6 +83,8 @@ def build_card(pred: Dict[str, Any]) -> str:
             probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
             lambda_home=pred.get("lambda_home") or 0,
             lambda_away=pred.get("lambda_away") or 0,
+            home_badge=home_badge,
+            away_badge=away_badge,
             data_note=pred.get("data_note") or "",
         )
     with open(path, "wb") as fh:

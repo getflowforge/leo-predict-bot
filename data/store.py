@@ -210,6 +210,12 @@ def upsert_fixture(fx: Dict[str, Any]) -> None:
         )
 
 
+def get_fixture(fixture_id: str) -> Optional[Dict[str, Any]]:
+    with connect() as con:
+        row = con.execute("SELECT * FROM fixtures WHERE id=?", (fixture_id,)).fetchone()
+    return dict(row) if row else None
+
+
 def fixtures_on(date_str: str, sport: Optional[str] = None) -> List[Dict[str, Any]]:
     q = "SELECT * FROM fixtures WHERE substr(kickoff,1,10)=?"
     args: List[Any] = [date_str]
