@@ -126,8 +126,19 @@ async def today(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         )
     if len(preds) > 12:
         lines.append(f"\n+{len(preds)-12} مباراة تانية")
-    lines.append("\nللتحليل الكامل بالكارت: /football")
+    lines.append("\nكروت لأقوى ٣ توقعات:")
     await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
+
+    top = sorted(preds, key=lambda p: (p.get("pick_confidence") or 0), reverse=True)[:3]
+    for p in top:
+        try:
+            import asyncio
+
+            path = await asyncio.to_thread(publisher.build_card, p)
+            caption = publisher.caption_for(p)
+            await send_prediction_card(update, path, caption)
+        except Exception as exc:
+            store.log("error", f"كارت /today فشل: {exc}", "bot")
 
 
 async def football(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -193,6 +204,66 @@ async def tennis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
 
 
+def _ensure_analysis_fixture(result: Dict[str, Any]) -> str:
+    """يضمن وجود صف مباراة للمعرّفات الحقيقية عشان الشعارات تتحل صح."""
+    fixture_id = f"analysis:{result['league_id']}:{result['home_id']}:{result['away_id']}"
+    if not store.get_fixture(fixture_id):
+        store.upsert_fixture(
+            {
+                "id": fixture_id,
+                "sport": "football",
+                "league_id": result["league_id"],
+                "league_name": result["league_name"],
+                "season": None,
+                "kickoff": _now().isoformat(),
+                "home_id": result["home_id"],
+                "home_name": result["home_name"],
+                "away_id": result["away_id"],
+                "away_name": result["away_name"],
+                "status": "NS",
+                "source": "analysis",
+                "raw": {},
+            }
+        )
+    return fixture_id
+
+
+def build_analysis_card(result: Dict[str, Any]) -> str:
+    """يبني توقع مؤقت + كارت من نفس مسار النشر بالحرف (نفس الكود، نفس الشعارات)."""
+    fixture_id = _ensure_analysis_fixture(result)
+    probs = result["probs"]
+    pick = max(probs, key=probs.get)
+    store.save_prediction(
+        {
+            "fixture_id": fixture_id,
+            "sport": "football",
+            "kickoff": _now().isoformat(),
+            "league_name": result["league_name"],
+            "home_name": result["home_name"],
+            "away_name": result["away_name"],
+            "p_home": probs["home"],
+            "p_draw": probs["draw"],
+            "p_away": probs["away"],
+            "lambda_home": result["lambda_home"],
+            "lambda_away": result["lambda_away"],
+            "pick": pick,
+            "pick_confidence": probs[pick],
+            "model_matches": result["model_matches"],
+            "data_note": f"نموذج إحصائي على {result['model_matches']} مباراة حقيقية",
+            "status": "draft",
+        }
+    )
+    pred = next((p for p in store.predictions_by_status(None, limit=200) if p["fixture_id"] == fixture_id), None)
+    if not pred:
+        return ""
+    return publisher.build_card(pred)
+
+
+async def send_prediction_card(update: Update, card_path: str, caption: str) -> None:
+    with open(card_path, "rb") as fh:
+        await update.message.reply_photo(photo=fh, caption=caption, parse_mode=ParseMode.HTML)
+
+
 async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     args = context.args
     if not args or "vs" not in " ".join(args).lower():
@@ -220,6 +291,24 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     probs = result["probs"]
     pick = max(probs, key=probs.get)
     pick_label = {"home": f"فوز {result['home_name']}", "draw": "تعادل", "away": f"فوز {result['away_name']}"}[pick]
+    try:
+        import asyncio
+
+        card_path = await asyncio.to_thread(build_analysis_card, result)
+        if card_path:
+            caption = (
+                f"👑 <b>LEO PREDICT</b> — {html.escape(result['league_name'])}\n"
+                f"<b>{html.escape(result['home_name'])} × {html.escape(result['away_name'])}</b>\n\n"
+                f"فوز صاحب الأرض: <b>{probs['home']*100:.0f}%</b> · تعادل: <b>{probs['draw']*100:.0f}%</b> · "
+                f"فوز الضيف: <b>{probs['away']*100:.0f}%</b>\n"
+                f"التوقع: <b>{html.escape(pick_label)}</b> ({probs[pick]*100:.0f}%)\n"
+                f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}\n"
+                f"النموذج على {result['model_matches']} مباراة حقيقية"
+            )
+            await send_prediction_card(update, card_path, caption)
+            return
+    except Exception as exc:
+        store.log("error", f"كارت /analyze فشل: {exc}", "bot")
     await update.message.reply_text(
         f"👑 <b>LEO PREDICT</b> — {html.escape(result['league_name'])}\n"
         f"<b>{html.escape(result['home_name'])} × {html.escape(result['away_name'])}</b>\n\n"

@@ -201,6 +201,8 @@ def analyze(home_name: str, away_name: str) -> Dict[str, Any]:
             if pred:
                 best = {
                     "league_id": league_id,
+                    "home_id": home_id,
+                    "away_id": away_id,
                     "league_name": LEAGUES[league_id],
                     "home_name": _name_of(names, home_id),
                     "away_name": _name_of(names, away_id),
