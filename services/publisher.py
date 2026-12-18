@@ -143,6 +143,10 @@ def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
     if not target:
         return {"ok": False, "error": "مفيش قناة نشر متظبطة (TELEGRAM_CHANNEL_ID)"}
 
+    if store.is_published(pred.get("fixture_id") or ""):
+        store.set_prediction_status(pred_id, "published")
+        return {"ok": False, "error": "already published (database)", "already_published": True}
+
     try:
         from services import repo_state
 
@@ -166,6 +170,7 @@ def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
         channel_message_id=result.get("message_id"),
         card_path=card_path,
     )
+    store.mark_published_db(pred.get("fixture_id") or "", result.get("message_id"), str(target))
     try:
         from services import repo_state
 

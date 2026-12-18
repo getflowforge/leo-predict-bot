@@ -696,6 +696,15 @@ def main() -> None:
         store.sync_env_promo(config.PROMO_CODE, config.PROMO_CODE_ACTIVE, config.PROMO_CODE_VALUE)
     except Exception as exc:
         logger.warning("مزامنة الكود الترويجي: %s", exc)
+    try:
+        from services import state_db
+
+        n = state_db.import_state()
+        if n:
+            store.log("info", f"استيراد حالة محفوظة: {n} صف", "bot")
+            print(f"imported {n} state rows")
+    except Exception as exc:
+        print("state import failed:", exc)
     assert_single_poller()
     heartbeat.start(interval_seconds=60)
     _prefetch_today()

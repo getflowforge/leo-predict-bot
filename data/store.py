@@ -90,6 +90,13 @@ CREATE TABLE IF NOT EXISTS settings (
     value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS published (
+    fixture_id TEXT PRIMARY KEY,
+    published_at TEXT NOT NULL,
+    message_id INTEGER,
+    channel TEXT
+);
+
 CREATE TABLE IF NOT EXISTS logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL,
@@ -446,3 +453,21 @@ def accuracy_report(sport: Optional[str] = None, limit: int = 200) -> Dict[str, 
         "accuracy": (hits / graded) if graded else None,
         "pending": len(items) - graded,
     }
+
+
+def is_published(fixture_id: str) -> bool:
+    if not fixture_id:
+        return False
+    with connect() as con:
+        row = con.execute("SELECT 1 FROM published WHERE fixture_id=?", (fixture_id,)).fetchone()
+    return bool(row)
+
+
+def mark_published_db(fixture_id: str, message_id: Optional[int] = None, channel: str = "") -> None:
+    if not fixture_id:
+        return
+    with connect() as con:
+        con.execute(
+            "INSERT OR IGNORE INTO published(fixture_id, published_at, message_id, channel) VALUES(?,?,?,?)",
+            (fixture_id, now_utc(), message_id, channel),
+        )

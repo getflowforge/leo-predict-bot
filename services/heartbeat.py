@@ -141,6 +141,24 @@ def _commit(data: Dict[str, Any]) -> None:
         pass
 
 
+LAST_STATE_COMMIT = {"at": None}
+
+
+def _maybe_commit_state() -> None:
+    """حفظ قاعدة الحالة في الريبو كل ١٥ دقيقة."""
+    now = datetime.now(timezone.utc)
+    last = LAST_STATE_COMMIT["at"]
+    if last and (now - last).total_seconds() < 900:
+        return
+    try:
+        from services import state_db
+
+        if state_db.commit_state("state snapshot"):
+            LAST_STATE_COMMIT["at"] = now
+    except Exception:
+        pass
+
+
 def _loop(interval_seconds: int = 300) -> None:
     while True:
         try:
@@ -152,6 +170,7 @@ def _loop(interval_seconds: int = 300) -> None:
                 json.dump(data, fh, ensure_ascii=False, indent=1)
             _commit(data)
             _publish_log()
+            _maybe_commit_state()
         except Exception:
             pass
         time.sleep(interval_seconds)

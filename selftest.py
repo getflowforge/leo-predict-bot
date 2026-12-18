@@ -57,7 +57,15 @@ def telegram_check() -> str:
 def football_check() -> str:
     from data import api_football
 
-    status = api_football.status()
+    try:
+        status = api_football.status()
+    except Exception as exc:
+        msg = str(exc)
+        low = msg.lower()
+        if "limit" in low or "429" in low or "quota" in low or "requests" in low:
+            print(f"[WARN] football-provider: quota exhausted ({msg[:120]}) — bot continues on stored data")
+            return "quota exhausted (non-fatal)"
+        raise
     sub = status["response"]["subscription"]
     req = status["response"]["requests"]
     return f"خطة {sub['plan']} — مستخدم {req['current']}/{req['limit_day']}"
