@@ -15,6 +15,15 @@ from services import predictor, publisher  # noqa: E402
 
 def main() -> int:
     store.init_db()
+    try:
+        from services import state_db
+
+        n = state_db.import_state()
+        print("state import rows:", n)
+    except Exception as exc:
+        print("state import failed:", exc)
+    print("settings:", "auto=" + str(store.get_setting("auto_publish_enabled", "0")),
+          "publish=" + str(store.get_setting("publish_enabled", "0")))
     day = datetime.now(config.TZ).strftime("%Y-%m-%d")
     loaded = predictor._load_today_from_repo(day)
     if not loaded:
