@@ -22,6 +22,9 @@ def main() -> int:
         print("state import rows:", n)
     except Exception as exc:
         print("state import failed:", exc)
+    # قرار المستخدم: النشر التلقائي شغال. الإيقاف = AUTO_PUBLISH_ENABLED=0 في الوركفلو.
+    store.set_setting("auto_publish_enabled", os.environ.get("AUTO_PUBLISH_ENABLED", "1"))
+    store.set_setting("publish_enabled", os.environ.get("PUBLISH_ENABLED", "1"))
     print("settings:", "auto=" + str(store.get_setting("auto_publish_enabled", "0")),
           "publish=" + str(store.get_setting("publish_enabled", "0")))
     day = datetime.now(config.TZ).strftime("%Y-%m-%d")
