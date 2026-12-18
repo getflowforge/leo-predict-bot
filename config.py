@@ -47,5 +47,10 @@ DASHBOARD_PASSWORD = _env("DASHBOARD_PASSWORD", "")
 DASHBOARD_PORT = int(_env("PORT", _env("DASHBOARD_PORT", "8000")))
 PUBLIC_URL = _env("PUBLIC_URL")                 # لاستخدام keep-alive على الاستضافات المجانية
 
+# --- الأكواد الترويجية من البيئة ---
+PROMO_CODE = _env("PROMO_CODE", "LEO70").upper()
+PROMO_CODE_ACTIVE = _env("PROMO_CODE_ACTIVE", "1") == "1"
+PROMO_CODE_VALUE = float(_env("PROMO_CODE_VALUE", "70"))
+
 # --- الحالة ---
 MODE = _env("LEO_MODE", "all")                  # all | bot | web

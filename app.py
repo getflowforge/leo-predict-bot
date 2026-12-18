@@ -85,8 +85,17 @@ def _start_bot_thread() -> None:
     threading.Thread(target=runner, name="telegram-bot", daemon=True).start()
 
 
+def _sync_promo() -> None:
+    try:
+        store.sync_env_promo(config.PROMO_CODE, config.PROMO_CODE_ACTIVE, config.PROMO_CODE_VALUE)
+        store.log("info", f"كود البيئة {config.PROMO_CODE}: {'مفعّل' if config.PROMO_CODE_ACTIVE else 'موقوف'}", "app")
+    except Exception as exc:  # pragma: no cover
+        store.log("error", f"مزامنة الكود الترويجي فشلت: {exc}", "app")
+
+
 def main() -> None:
     store.init_db()
+    _sync_promo()
     store.log("info", f"تشغيل LEO PREDICT — الوضع {config.MODE}", "app")
     mode = config.MODE
 

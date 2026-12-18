@@ -163,14 +163,24 @@ async def tennis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not matches:
         await update.message.reply_text("🎾 مفيش مباريات تنس قادمة في البيانات الحالية.")
         return
-    lines = ["🎾 <b>مباريات تنس قادمة</b>\n"]
+    from engines.tennis import build_ratings, predict_upcoming
+
+    history = []
+    try:
+        history = [r for r in (tennis_api.to_match_row(i) for i in tennis_api.last_days_results(days=30)) if r]
+    except Exception:
+        history = []
+    table = build_ratings(history)
+    lines = [f"🎾 <b>مباريات تنس قادمة</b>\n(التصنيف من {len(history)} مباراة حقيقية آخر ٣٠ يوم)\n"]
     for m in matches[:8]:
-        p1 = (m.get("player1") or {}).get("name", "?")
-        p2 = (m.get("player2") or {}).get("name", "?")
+        p1 = (m.get("player1") or {})
+        p2 = (m.get("player2") or {})
+        pred = predict_upcoming(table, p1.get("id"), p2.get("id"), m.get("surface"))
+        prob = f" · {pred['a']*100:.0f}% / {pred['b']*100:.0f}%" if pred else " · بيانات غير كافية"
         lines.append(
-            f"• {html.escape(p1)} × {html.escape(p2)}\n"
+            f"• {html.escape(p1.get('name','?'))} × {html.escape(p2.get('name','?'))}\n"
             f"   {html.escape(m.get('tournament_name') or '')} · {html.escape(m.get('surface') or '')} · "
-            f"{_fixture_time_text(m.get('scheduled_at'))}"
+            f"{_fixture_time_text(m.get('scheduled_at'))}{prob}"
         )
     lines.append("\nتحليل بلاعبين: /analyze اسم اللاعب الأول vs التاني")
     await update.message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
@@ -412,8 +422,31 @@ def build_application() -> Application:
     return app
 
 
+def assert_single_poller() -> None:
+    """يمنع تشغيل نسختين polling على نفس التوكن (تليجرام بيرجع 409 Conflict)."""
+    import requests
+
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{config.BOT_TOKEN}/getUpdates",
+            data={"timeout": 0, "limit": 1, "offset": -1},
+            timeout=20,
+        ).json()
+    except Exception as exc:
+        logger.warning("تعذّر فحص النسخة المزدوجة: %s", exc)
+        return
+    if not resp.get("ok") and resp.get("error_code") == 409:
+        store.log("error", "فيه نسخة poller تانية شغالة على نفس التوكن — تم إيقاف النسخة دي", "bot")
+        raise SystemExit("نسخة poller تانية شغالة على نفس التوكن (409 Conflict) — البوت هيتوقف هنا.")
+
+
 def main() -> None:
     store.init_db()
+    try:
+        store.sync_env_promo(config.PROMO_CODE, config.PROMO_CODE_ACTIVE, config.PROMO_CODE_VALUE)
+    except Exception as exc:
+        logger.warning("مزامنة الكود الترويجي: %s", exc)
+    assert_single_poller()
     store.log("info", "بدء تشغيل البوت", "bot")
     app = build_application()
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)

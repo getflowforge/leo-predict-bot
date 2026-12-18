@@ -377,3 +377,20 @@ def redeem_promo(code: str) -> Optional[Dict[str, Any]]:
         con.execute("UPDATE promo_codes SET uses = uses + 1 WHERE id=?", (promo["id"],))
         promo["uses"] += 1
         return promo
+
+
+def sync_env_promo(code: str, active: bool, value: float) -> None:
+    """يضمن وجود الكود الترويجي من متغيرات البيئة، ويضبط تفعيله/إيقافه."""
+    code = (code or "").strip().upper()
+    if not code:
+        return
+    with connect() as con:
+        row = con.execute("SELECT id FROM promo_codes WHERE code=?", (code,)).fetchone()
+        if row:
+            con.execute("UPDATE promo_codes SET active=?, value=? WHERE id=?", (1 if active else 0, value, row["id"]))
+        else:
+            con.execute(
+                """INSERT INTO promo_codes(code, kind, value, active, hidden, starts_at, ends_at, max_uses, uses, note, created_at)
+                   VALUES(?,?,?,?,0,'','',NULL,0,?,?)""",
+                (code, "percent", value, 1 if active else 0, "من متغيرات البيئة", now_utc()),
+            )

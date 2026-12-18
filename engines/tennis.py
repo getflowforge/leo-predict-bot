@@ -65,6 +65,31 @@ class EloTable:
         l.matches += 1
 
 
+MIN_MATCHES_FOR_PREDICTION = 5
+
+
+def build_ratings(matches: List[Dict]) -> EloTable:
+    """يبني تصنيفات إيلو من مباريات حقيقية مرتبة زمنيًا."""
+    table = EloTable()
+    for m in sorted(matches, key=lambda x: (x.get("date") or "", x.get("id") or "")):
+        wid, lid = m.get("winner_id"), m.get("loser_id")
+        if wid and lid and wid != lid:
+            table.update(wid, lid, m.get("surface"))
+    return table
+
+
+def predict_upcoming(table: EloTable, a_id: Optional[str], b_id: Optional[str], surface: Optional[str]):
+    """يرجع احتمالات لو اللاعبين عندهم بيانات كافية، وإلا None (مفيش تخمين)."""
+    if not a_id or not b_id:
+        return None
+    ra, rb = table.players.get(a_id), table.players.get(b_id)
+    if not ra or not rb:
+        return None
+    if ra.matches < MIN_MATCHES_FOR_PREDICTION or rb.matches < MIN_MATCHES_FOR_PREDICTION:
+        return None
+    return predict_match(table, a_id, b_id, surface)
+
+
 def predict_match(table: EloTable, a_id: str, b_id: str, surface: Optional[str]) -> Dict[str, float]:
     p_a = table.expected(a_id, b_id, surface)
     return {"a": p_a, "b": 1.0 - p_a}

@@ -24,6 +24,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Tests
+        env:
+          DATABASE_PATH: data/leo.db
+        run: python -m unittest discover -s tests -v
+
       - name: Selftest (connectivity + engine + cards)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
