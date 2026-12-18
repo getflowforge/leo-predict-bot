@@ -110,11 +110,12 @@ def tennis_card() -> str:
 
     pa = table.expected(id_a, id_b, None)
     png = render_tennis_card(
-        tournament="WTA 125 — عينة تحقق",
+        tournament="WTA 125",
         surface="Clay",
         player_a=name_a,
         player_b=name_b,
-        match_time_text="عينة رسم — بيانات حقيقية",
+        match_time_text="",
+        small_sample="عينة صغيرة — بيانات حقيقية",
         probs={"a": pa, "b": 1 - pa},
         elo_a=table.get(id_a).blended(None),
         elo_b=table.get(id_b).blended(None),

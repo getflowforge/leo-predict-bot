@@ -327,9 +327,9 @@ def render_football_card(
     y0 = 810
     bar_x0, bar_x1 = 120, W - 120
     rows = [
-        (ar(f"فوز {home_name}"), probs["home"]),
-        (ar("تعادل"), probs["draw"]),
-        (ar(f"فوز {away_name}"), probs["away"]),
+        (ar(f"WIN {home_name}"), probs["home"]),
+        (ar("Draw"), probs["draw"]),
+        (ar(f"WIN {away_name}"), probs["away"]),
     ]
     for i, (label, p) in enumerate(rows):
         y = y0 + i * 130
@@ -428,7 +428,7 @@ def render_tennis_card(
 
     y0 = 780
     bar_x0, bar_x1 = 120, W - 120
-    for i, (label, p) in enumerate([(ar(f"فوز {player_a}"), probs["a"]), (ar(f"فوز {player_b}"), probs["b"])]):
+    for i, (label, p) in enumerate([(ar(f"WIN {player_a}"), probs["a"]), (ar(f"WIN {player_b}"), probs["b"])]):
         y = y0 + i * 150
         lf2 = _fit_font(label, "Tajawal-Medium.ttf", 32, 20, 560)
         draw_text_ltr(d, (bar_x0, y), label, lf2, TEXT, anchor="la")
