@@ -1,0 +1,32 @@
+"""دورة نشر تلقائي واحدة (بتشتغل من GitHub Actions كل ٣٠ دقيقة — أقرب من الاعتماد على عملية طويلة)."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import config  # noqa: E402
+from data import store  # noqa: E402
+from services import predictor, publisher  # noqa: E402
+
+
+def main() -> int:
+    store.init_db()
+    day = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    loaded = predictor._load_today_from_repo(day)
+    if not loaded:
+        try:
+            res = predictor.build_for_date(day)
+            print("build_for_date:", res)
+        except Exception as exc:
+            print("build failed:", exc)
+    out = publisher.auto_publish_due()
+    print("AUTO_PUBLISH " + json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
