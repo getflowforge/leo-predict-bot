@@ -164,8 +164,6 @@ async def league_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return
     await query.message.reply_text(
         f"⚽ <b>{html.escape(league_name)}</b>\n\n"
-        f"النموذج متدرب على {model.n_matches} مباراة حقيقية "
-        f"({span.get('first','?')} → {span.get('last','?')}).\n"
         f"متوسط الأهداف المتوقع: {model.mu:.2f} لكل فريق، أفضلية الأرض: ×{model.home_adv:.2f}\n\n"
         "تحليل مباراة معيّنة: /analyze اسم الفريق الأول vs اسم الفريق التاني",
         parse_mode=ParseMode.HTML,
@@ -191,7 +189,7 @@ async def tennis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     history = tennis_api.history()
     table = build_ratings(history)
-    lines = [f"🎾 <b>مباريات تنس قادمة</b>\n(التصنيف من {len(history)} مباراة حقيقية آخر ٣٠ يوم)\n"]
+    lines = [f"🎾 <b>مباريات تنس قادمة</b>\n"]
     for m in matches[:8]:
         p1 = (m.get("player1") or {})
         p2 = (m.get("player2") or {})
@@ -306,7 +304,7 @@ async def analyze_tennis(update: Update, first: str, second: str) -> None:
             f"<b>{html.escape(a[0])} × {html.escape(b[0])}</b>\n\n"
             f"فوز {html.escape(a[0])}: <b>{probs['a']*100:.0f}%</b> · فوز {html.escape(b[0])}: <b>{probs['b']*100:.0f}%</b>\n"
             f"تصنيف إيلو: {probs.get('elo_a', 0):.0f} — {probs.get('elo_b', 0):.0f}\n"
-            f"محسوب من {len(hist)} مباراة حقيقية"
+            ""
         )
         if card:
             await send_prediction_card(update, card, caption)
@@ -361,8 +359,7 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
                 f"فوز صاحب الأرض: <b>{probs['home']*100:.0f}%</b> · تعادل: <b>{probs['draw']*100:.0f}%</b> · "
                 f"فوز الضيف: <b>{probs['away']*100:.0f}%</b>\n"
                 f"التوقع: <b>{html.escape(pick_label)}</b> ({probs[pick]*100:.0f}%)\n"
-                f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}\n"
-                f"النموذج على {result['model_matches']} مباراة حقيقية"
+                f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}"
             )
             await send_prediction_card(update, card_path, caption)
             return
@@ -376,8 +373,6 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         f"فوز الضيف: <b>{probs['away']*100:.0f}%</b>\n\n"
         f"التوقع: <b>{html.escape(pick_label)}</b> ({probs[pick]*100:.0f}%)\n"
         f"الأهداف المتوقعة: {result['lambda_home']:.2f} — {result['lambda_away']:.2f}\n\n"
-        f"النموذج على {result['model_matches']} مباراة حقيقية "
-        f"({result['span'].get('first','?')} → {result['span'].get('last','?')}).\n"
         "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
         parse_mode=ParseMode.HTML,
     )

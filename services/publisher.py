@@ -67,7 +67,6 @@ def caption_for(pred: Dict[str, Any]) -> str:
         f"({_fmt_pct(pred.get('pick_confidence'))})",
         f"الأهداف المتوقعة: {pred.get('lambda_home', 0):.2f} — {pred.get('lambda_away', 0):.2f}",
         "",
-        f"البيانات: {pred.get('data_note') or 'نموذج إحصائي'}",
         "تحليل احتمالي — مش نصيحة مالية ولا مراهنات.",
     ]
     try:
@@ -120,7 +119,7 @@ def build_card(pred: Dict[str, Any]) -> str:
         elo_a, elo_b = _tennis_elos(pred.get("home_name", ""), pred.get("away_name", ""))
         png = render_tennis_card(
             tournament=pred.get("league_name") or "",
-            surface=pred.get("data_note", ""),
+            surface=(store.get_fixture(pred.get("fixture_id")) or {}).get("raw_surface") or "",
             player_a=pred.get("home_name", ""),
             player_b=pred.get("away_name", ""),
             match_time_text=_kickoff_text(pred.get("kickoff")),
@@ -239,10 +238,10 @@ def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, fl
         probs={"a": probs["a"], "b": probs["b"]},
         elo_a=elo_a or 0,
         elo_b=elo_b or 0,
-        data_note=f"إيلو من {history_matches} مباراة حقيقية",
+        data_note="",
     )
-    out = os.path.join(config.CARDS_DIR, f"tennis_analysis_{abs(hash((player_a, player_b))) % 100000}.png")
-    os.makedirs(config.CARDS_DIR, exist_ok=True)
+    out = os.path.join(CARD_DIR, f"tennis_analysis_{abs(hash((player_a, player_b))) % 100000}.png")
+    os.makedirs(CARD_DIR, exist_ok=True)
     with open(out, "wb") as fh:
         fh.write(png)
     return out

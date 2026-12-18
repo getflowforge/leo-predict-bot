@@ -274,10 +274,9 @@ def render_football_card(
             d = ImageDraw.Draw(img)
 
     # ملاحظة البيانات + التاريخ
-    draw_text(d, (W // 2, 1240), ar(data_note), _font("Tajawal-Regular.ttf", 24), (120, 122, 128), anchor="ma")
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text(img, (W // 2, 1176 + _i * 38), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
+            draw_gold_text(img, (W // 2, 1198 + _i * 40), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
     draw_text(d, (W // 2, 1282), "LEO PREDICT", _font("Tajawal-Bold.ttf", 20), (90, 78, 40), anchor="ma")
 
     buf = io.BytesIO()
@@ -356,9 +355,7 @@ def render_tennis_card(
               _font("Tajawal-Medium.ttf", 28), GOLD_LIGHT, anchor="mm")
     if promo_text:
         for _i, _line in enumerate(promo_text.split("\n")):
-            draw_gold_text(img, (W // 2, 1180 + _i * 38), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
-    if data_note:
-        draw_text(d, (W // 2, 1250), ar(data_note), _font("Tajawal-Regular.ttf", 24), (110, 112, 118), anchor="ma")
+            draw_gold_text(img, (W // 2, 1202 + _i * 40), ar(_line), _font("Tajawal-Bold.ttf", 28), anchor="ma")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
