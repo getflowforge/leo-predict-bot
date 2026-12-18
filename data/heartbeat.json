@@ -1,10 +1,10 @@
 {
- "ts": "2026-12-18T06:03:29.541404+00:00",
+ "ts": "2026-12-18T06:04:32.585024+00:00",
  "started_at": "2026-12-18T06:01:13.561579+00:00",
- "uptime_minutes": 2.3,
- "updates_received": 6,
- "last_update_at": "2026-12-18T06:03:07.683860+00:00",
- "last_update_text": "/analyze",
+ "uptime_minutes": 3.3,
+ "updates_received": 8,
+ "last_update_at": "2026-12-18T06:04:04.759415+00:00",
+ "last_update_text": "/analyze Luca castelnuovo vs marar sharipov",
  "last_error": null,
  "fixtures": {
   "football": 6178
@@ -15,5 +15,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 5
+ "api_requests_today": 6
 }
