@@ -1,19 +1,19 @@
 {
- "ts": "2026-12-18T06:07:43.176737+00:00",
- "started_at": "2026-12-18T06:06:29.867724+00:00",
- "uptime_minutes": 1.2,
- "updates_received": 1,
- "last_update_at": "2026-12-18T06:07:36.608876+00:00",
- "last_update_text": "/analyze Lecce vs Inter",
+ "ts": "2026-12-18T06:08:46.913438+00:00",
+ "started_at": "2026-12-18T06:08:39.070236+00:00",
+ "uptime_minutes": 0.1,
+ "updates_received": 0,
+ "last_update_at": null,
+ "last_update_text": null,
  "last_error": null,
  "fixtures": {
-  "football": 6179
+  "football": 6178
  },
  "predictions": {
-  "draft": 2
+  "draft": 1
  },
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 4
+ "api_requests_today": 3
 }
