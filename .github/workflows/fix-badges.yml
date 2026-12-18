@@ -1,0 +1,31 @@
+name: fix badges
+
+on:
+  workflow_dispatch:
+    inputs:
+      republish:
+        description: "republish بعد المسح (yes/no)"
+        required: false
+        default: "no"
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CITO_API_KEY: ${{ secrets.CITO_API_KEY }}
+        run: |
+          if [ "${{ inputs.republish }}" = "yes" ]; then
+            python scripts/fix_badges_and_republish.py --republish
+          else
+            python scripts/fix_badges_and_republish.py --audit
+          fi
