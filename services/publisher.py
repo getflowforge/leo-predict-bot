@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 
 import requests
@@ -263,3 +263,78 @@ def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, fl
     with open(out, "wb") as fh:
         fh.write(png)
     return out
+
+# --- النشر التلقائي المنظّم -------------------------------------------------
+MAX_POSTS_PER_DAY = 6      # حد أقصى ٦ بوستات في اليوم
+LEAD_HOURS = 6             # ينشر بس للمباريات اللي جاية خلال ٦ ساعات
+QUIET_START_HOUR = 0       # ممنوع النشر من ١٢ بالليل
+QUIET_END_HOUR = 7         # لحد ٧ الصبح بتوقيت القاهرة
+
+
+def posts_today() -> int:
+    """عدد البوستات المنشورة النهاردة (بتوقيت القاهرة)."""
+    day = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    n = 0
+    try:
+        with store.connect() as con:
+            rows = con.execute("SELECT published_at FROM published").fetchall()
+    except Exception:
+        return 0
+    for row in rows:
+        try:
+            dt = datetime.fromisoformat(str(row["published_at"]))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt.astimezone(config.TZ).strftime("%Y-%m-%d") == day:
+                n += 1
+        except Exception:
+            continue
+    return n
+
+
+def next_due() -> Optional[Dict[str, Any]]:
+    """أقرب مباراة مستحقة النشر: لسه ما بدأتش، خلال ٦ ساعات، ومتنشرتش قبل كده."""
+    now = datetime.now(timezone.utc)
+    horizon = now + timedelta(hours=LEAD_HOURS)
+    best = None
+    for pred in store.predictions_by_status(None, limit=400):
+        if (pred.get("status") or "") == "published":
+            continue
+        try:
+            kickoff = datetime.fromisoformat(str(pred.get("kickoff")).replace("Z", "+00:00"))
+        except Exception:
+            continue
+        if kickoff.tzinfo is None:
+            kickoff = kickoff.replace(tzinfo=timezone.utc)
+        if not (now < kickoff <= horizon):
+            continue
+        try:
+            if store.is_published(pred["fixture_id"]):
+                continue
+        except Exception:
+            pass
+        conf = pred.get("pick_confidence") or 0
+        if best is None or conf > (best.get("pick_confidence") or 0):
+            best = pred
+    return best
+
+
+def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
+    """دورة نشر تلقائي واحدة: تحترم الحد اليومي وساعات الهدوء وعدم التكرار."""
+    if store.get_setting("auto_publish_enabled", "0") != "1":
+        return {"ok": True, "skipped": "النشر التلقائي مقفول"}
+    if store.get_setting("publish_enabled", "0") != "1":
+        return {"ok": True, "skipped": "النشر مقفول"}
+    now = datetime.now(config.TZ)
+    if QUIET_START_HOUR <= now.hour < QUIET_END_HOUR:
+        return {"ok": True, "skipped": "ساعات هدوء", "hour": now.hour}
+    sent_today = posts_today()
+    if sent_today >= MAX_POSTS_PER_DAY:
+        return {"ok": True, "skipped": "وصلنا الحد اليومي", "sent_today": sent_today}
+    pred = next_due()
+    if not pred:
+        return {"ok": True, "skipped": "مفيش مباراة مستحقة", "sent_today": sent_today}
+    res = publish(pred["id"], chat_id=chat_id)
+    store.log("info", f"نشر تلقائي #{pred['id']} ({pred.get('home_name')} × {pred.get('away_name')}): {res}", "publisher")
+    return {"ok": bool(res.get("ok")), "published": pred["id"], "match": f"{pred.get('home_name')} × {pred.get('away_name')}", "message_id": res.get("message_id"), "sent_today": sent_today + 1}
+

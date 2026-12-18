@@ -823,6 +823,7 @@ def main() -> None:
     assert_single_poller()
     heartbeat.start(interval_seconds=60)
     _prefetch_today()
+    _start_auto_publisher()
     store.log("info", "بدء تشغيل البوت", "bot")
     app = build_application()
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
@@ -830,3 +831,27 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+AUTO_PUBLISH_INTERVAL_MIN = 30
+
+
+def _start_auto_publisher() -> None:
+    """دورة نشر تلقائي كل ٣٠ دقيقة — الحدود اليومية وساعات الهدوء جوه الدالة نفسها."""
+    import threading
+    import time as _time
+
+    from services import publisher
+
+    def worker() -> None:
+        while True:
+            try:
+                out = publisher.auto_publish_due()
+                if not out.get("skipped"):
+                    logger.info("نشر تلقائي: %s", out)
+            except Exception as exc:  # pragma: no cover
+                logger.warning("فشل دورة النشر التلقائي: %s", exc)
+                store.log("error", f"دورة النشر التلقائي: {exc}", "publisher")
+            _time.sleep(AUTO_PUBLISH_INTERVAL_MIN * 60)
+
+    threading.Thread(target=worker, name="auto-publish", daemon=True).start()
+
