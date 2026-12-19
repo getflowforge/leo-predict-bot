@@ -2,9 +2,8 @@ name: morning batch
 
 on:
   workflow_dispatch:
-  # مؤقتًا مقفول لحد ما مينا يختار تصميم الكارت (قرار الأب ١٩ ديسمبر)
-  # schedule:
-  #   - cron: "0 6 * * *"   # ٨ص القاهرة (UTC+2)
+  schedule:
+    - cron: "0 6 * * *"   # ٨ص القاهرة (UTC+2)
 
 permissions:
   contents: write
