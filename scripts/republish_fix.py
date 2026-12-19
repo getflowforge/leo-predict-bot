@@ -45,7 +45,9 @@ def main() -> int:
         fixtures = set(data.get("fixtures") or [])
         fixtures.discard(pred["fixture_id"])
         data["fixtures"] = sorted(fixtures)
-        repo_state.write_json("data/published.json", data, "published log (fix)")
+        wrote = repo_state.write_json("data/published.json", data, "published log (fix)")
+        after = set((repo_state.read_json("data/published.json") or {}).get("fixtures") or [])
+        print("PUBLISHED_JSON", json.dumps({"wrote": wrote, "still_listed": pred["fixture_id"] in after}))
 
         res = publisher.publish(pid, auto=True)
         pct = publisher.pct_triple(pred)
@@ -62,7 +64,12 @@ def main() -> int:
         })
         print("FIXED " + json.dumps(out[-1], ensure_ascii=False))
     print("FIX_RESULT " + json.dumps(out, ensure_ascii=False))
-    print("STATE_COMMIT", state_db.commit_state("state snapshot (fix five cards)"))
+    ok = False
+    for _ in range(3):
+        ok = state_db.commit_state("state snapshot (fix five cards)")
+        if ok:
+            break
+    print("STATE_COMMIT", ok)
     return 0
 
 
