@@ -364,9 +364,9 @@ def render_football_card(
     y0 = 810
     bar_x0, bar_x1 = 120, W - 120
     rows = [
-        (ar(f"WIN {home_name}"), probs["home"]),
-        (ar("Draw"), probs["draw"]),
-        (ar(f"WIN {away_name}"), probs["away"]),
+        (ar(f"فوز {home_name}"), probs["home"]),
+        (ar("تعادل"), probs["draw"]),
+        (ar(f"فوز {away_name}"), probs["away"]),
     ]
     for i, (label, p) in enumerate(rows):
         y = y0 + i * 130
