@@ -1,0 +1,27 @@
+name: republish fix
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "prediction ids مفصولة بفاصلة"
+        required: true
+        default: "39,46,72,76,81"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FIX_IDS: ${{ inputs.ids }}
+        run: python scripts/republish_fix.py
