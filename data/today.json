@@ -1,6 +1,6 @@
 {
  "date": "2026-12-19",
- "updated_at": "2026-12-19T04:20:06.579059+00:00",
+ "updated_at": "2026-12-19T04:26:26.091401+00:00",
  "predictions": [
   {
    "fixture_id": "football:1657303",
@@ -31,15 +31,15 @@
    "away_name": "Real Sociedad",
    "home_id": "529",
    "away_id": "548",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.6531376679219512,
+   "p_draw": 0.19452328341721223,
+   "p_away": 0.1523390486608366,
+   "lambda_home": 2.333169689539646,
+   "lambda_away": 1.0580766622197815,
+   "pick": "home",
+   "pick_confidence": 0.6531376679219512,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -71,15 +71,15 @@
    "away_name": "Juventus",
    "home_id": "497",
    "away_id": "496",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.39888611900448023,
+   "p_draw": 0.2904472272664889,
+   "p_away": 0.31066665372903085,
+   "lambda_home": 1.4103441870715532,
+   "lambda_away": 1.2207981219979112,
+   "pick": "home",
+   "pick_confidence": 0.39888611900448023,
+   "model_matches": 1141,
+   "data_note": "نموذج على 1141 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -100,7 +100,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1647691",
@@ -120,7 +120,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1557523",
@@ -131,15 +131,15 @@
    "away_name": "Tottenham",
    "home_id": "40",
    "away_id": "47",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.5559751382177865,
+   "p_draw": 0.20996845710559472,
+   "p_away": 0.23405640467661884,
+   "lambda_home": 2.2517504696919857,
+   "lambda_away": 1.4299624284095311,
+   "pick": "home",
+   "pick_confidence": 0.5559751382177865,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -171,15 +171,15 @@
    "away_name": "Villarreal",
    "home_id": "727",
    "away_id": "533",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.375041162165261,
+   "p_draw": 0.2475597689360098,
+   "p_away": 0.3773990688987292,
+   "lambda_home": 1.5889156674237257,
+   "lambda_away": 1.594421575856046,
+   "pick": "away",
+   "pick_confidence": 0.3773990688987292,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -191,15 +191,15 @@
    "away_name": "Borussia Dortmund",
    "home_id": "173",
    "away_id": "165",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.35549122003659267,
+   "p_draw": 0.2427858499966899,
+   "p_away": 0.4017229299667175,
+   "lambda_home": 1.7141038214068791,
+   "lambda_away": 1.8274727451591348,
+   "pick": "away",
+   "pick_confidence": 0.4017229299667175,
+   "model_matches": 923,
+   "data_note": "نموذج على 923 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -211,15 +211,15 @@
    "away_name": "Como",
    "home_id": "489",
    "away_id": "895",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.4508434554607782,
+   "p_draw": 0.2700007238907227,
+   "p_away": 0.27915582064849903,
+   "lambda_home": 1.6427912432275333,
+   "lambda_away": 1.2560708944455723,
+   "pick": "home",
+   "pick_confidence": 0.4508434554607782,
+   "model_matches": 1141,
+   "data_note": "نموذج على 1141 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -380,7 +380,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1659392",
@@ -400,7 +400,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1659393",
@@ -420,7 +420,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1584505",
@@ -460,7 +460,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1647694",
@@ -520,7 +520,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1648556",
@@ -540,7 +540,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1648558",
@@ -560,7 +560,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1648559",
@@ -580,7 +580,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1659593",
@@ -600,7 +600,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1659594",
@@ -620,7 +620,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1570502",
@@ -631,15 +631,15 @@
    "away_name": "Espanyol",
    "home_id": "532",
    "away_id": "540",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.4393376968512147,
+   "p_draw": 0.2671331388417106,
+   "p_away": 0.29352916430707476,
+   "lambda_home": 1.5248782446977598,
+   "lambda_away": 1.2055978837150918,
+   "pick": "home",
+   "pick_confidence": 0.4393376968512147,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -700,7 +700,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1649753",
@@ -720,6 +720,46 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
+   "status": "skipped"
+  },
+  {
+   "fixture_id": "football:1557518",
+   "sport": "football",
+   "kickoff": "2026-12-19T15:00:00+00:00",
+   "league_name": "Premier League",
+   "home_name": "Bournemouth",
+   "away_name": "Coventry",
+   "home_id": "35",
+   "away_id": "1346",
+   "p_home": null,
+   "p_draw": null,
+   "p_away": null,
+   "lambda_home": null,
+   "lambda_away": null,
+   "pick": null,
+   "pick_confidence": null,
+   "model_matches": 0,
+   "data_note": "بيانات غير كافية",
+   "status": "draft"
+  },
+  {
+   "fixture_id": "football:1557522",
+   "sport": "football",
+   "kickoff": "2026-12-19T15:00:00+00:00",
+   "league_name": "Premier League",
+   "home_name": "Leeds",
+   "away_name": "Fulham",
+   "home_id": "63",
+   "away_id": "36",
+   "p_home": 0.4090285710588634,
+   "p_draw": 0.24740812949661664,
+   "p_away": 0.34356329944451985,
+   "lambda_home": 1.6617088117684395,
+   "lambda_away": 1.5089825907055403,
+   "pick": "home",
+   "pick_confidence": 0.4090285710588634,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -731,15 +771,15 @@
    "away_name": "Eintracht Frankfurt",
    "home_id": "168",
    "away_id": "169",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.46498034328558563,
+   "p_draw": 0.2408168899338216,
+   "p_away": 0.2942027667805927,
+   "lambda_home": 1.9499553986102642,
+   "lambda_away": 1.532032060739233,
+   "pick": "home",
+   "pick_confidence": 0.46498034328558563,
+   "model_matches": 923,
+   "data_note": "نموذج على 923 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -771,15 +811,15 @@
    "away_name": "Hamburger SV",
    "home_id": "1660",
    "away_id": "175",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.4047797141309664,
+   "p_draw": 0.24795614701482666,
+   "p_away": 0.3472641388542069,
+   "lambda_home": 1.780779086527681,
+   "lambda_away": 1.6418896468136426,
+   "pick": "home",
+   "pick_confidence": 0.4047797141309664,
+   "model_matches": 923,
+   "data_note": "نموذج على 923 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -791,15 +831,15 @@
    "away_name": "1. FC Köln",
    "home_id": "164",
    "away_id": "192",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.4527880663312885,
+   "p_draw": 0.25881791342327104,
+   "p_away": 0.2883940202454404,
+   "lambda_home": 1.7482012560339306,
+   "lambda_away": 1.3659919289553981,
+   "pick": "home",
+   "pick_confidence": 0.4527880663312885,
+   "model_matches": 923,
+   "data_note": "نموذج على 923 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -911,15 +951,15 @@
    "away_name": "Parma",
    "home_id": "488",
    "away_id": "523",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.3868100385336015,
+   "p_draw": 0.2831756912107438,
+   "p_away": 0.3300142702556548,
+   "lambda_home": 1.4426099836506694,
+   "lambda_away": 1.3180836192690624,
+   "pick": "home",
+   "pick_confidence": 0.3868100385336015,
+   "model_matches": 1141,
+   "data_note": "نموذج على 1141 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -940,7 +980,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1646243",
@@ -960,7 +1000,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1570501",
@@ -1000,7 +1040,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1611478",
@@ -1020,7 +1060,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1611479",
@@ -1040,7 +1080,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622372",
@@ -1060,7 +1100,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1649752",
@@ -1080,7 +1120,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1607747",
@@ -1100,7 +1140,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1607750",
@@ -1120,7 +1160,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1557519",
@@ -1131,15 +1171,15 @@
    "away_name": "Newcastle",
    "home_id": "55",
    "away_id": "34",
-   "p_home": null,
-   "p_draw": null,
-   "p_away": null,
-   "lambda_home": null,
-   "lambda_away": null,
-   "pick": null,
-   "pick_confidence": null,
-   "model_matches": 0,
-   "data_note": "بيانات غير كافية",
+   "p_home": 0.3729227632905847,
+   "p_draw": 0.2387915036520784,
+   "p_away": 0.3882857330573369,
+   "lambda_home": 1.6717817783319393,
+   "lambda_away": 1.7086476550223773,
+   "pick": "away",
+   "pick_confidence": 0.3882857330573369,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
    "status": "draft"
   },
   {
@@ -1180,7 +1220,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1569489",
@@ -1200,7 +1240,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1621122",
@@ -1220,7 +1260,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622035",
@@ -1240,7 +1280,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622366",
@@ -1260,7 +1300,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622370",
@@ -1280,7 +1320,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1653657",
@@ -1320,7 +1360,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622029",
@@ -1340,7 +1380,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622032",
@@ -1360,7 +1400,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1622033",
@@ -1380,7 +1420,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1644983",
@@ -1400,7 +1440,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1629521",
@@ -1420,7 +1460,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1556193",
@@ -1431,16 +1471,16 @@
    "away_name": "Machida Zelvia",
    "home_id": "293",
    "away_id": "303",
-   "p_home": 0.4100273587450231,
-   "p_draw": 0.2757398867306668,
-   "p_away": 0.31423275452431015,
-   "lambda_home": 1.4775804017851109,
-   "lambda_away": 1.2678159159470286,
+   "p_home": 0.41002741203699,
+   "p_draw": 0.2757398079243778,
+   "p_away": 0.3142327800386321,
+   "lambda_home": 1.4775811082189436,
+   "lambda_away": 1.2678165172081535,
    "pick": "home",
-   "pick_confidence": 0.4100273587450231,
+   "pick_confidence": 0.41002741203699,
    "model_matches": 380,
    "data_note": "نموذج على 380 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1556195",
@@ -1451,16 +1491,16 @@
    "away_name": "Kashiwa Reysol",
    "home_id": "294",
    "away_id": "281",
-   "p_home": 0.4745313490338934,
-   "p_draw": 0.25525441531323956,
-   "p_away": 0.27021423565286706,
-   "lambda_home": 1.7372938405893459,
-   "lambda_away": 1.2683664212045018,
+   "p_home": 0.4745306169654222,
+   "p_draw": 0.25525457875405944,
+   "p_away": 0.2702148042805184,
+   "lambda_home": 1.7372916376962915,
+   "lambda_away": 1.268367345168337,
    "pick": "home",
-   "pick_confidence": 0.4745313490338934,
+   "pick_confidence": 0.4745306169654222,
    "model_matches": 380,
    "data_note": "نموذج على 380 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1556194",
@@ -1471,16 +1511,16 @@
    "away_name": "Tokyo Verdy",
    "home_id": "290",
    "away_id": "306",
-   "p_home": 0.44905651827396403,
-   "p_draw": 0.2636190744453951,
-   "p_away": 0.28732440728064096,
-   "lambda_home": 1.633192396355035,
-   "lambda_away": 1.2689586199510468,
+   "p_home": 0.44905616063843506,
+   "p_draw": 0.2636191335351984,
+   "p_away": 0.2873247058263666,
+   "lambda_home": 1.633191459615191,
+   "lambda_away": 1.2689591969033553,
    "pick": "home",
-   "pick_confidence": 0.44905651827396403,
+   "pick_confidence": 0.44905616063843506,
    "model_matches": 380,
    "data_note": "نموذج على 380 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1556199",
@@ -1491,16 +1531,16 @@
    "away_name": "Yokohama F. Marinos",
    "home_id": "289",
    "away_id": "296",
-   "p_home": 0.4658215429076719,
-   "p_draw": 0.25263533388309534,
-   "p_away": 0.2815431232092328,
-   "lambda_home": 1.7563246136656874,
-   "lambda_away": 1.329062615351727,
+   "p_home": 0.46582105372219595,
+   "p_draw": 0.25263550060267126,
+   "p_away": 0.2815434456751329,
+   "lambda_home": 1.756322458728379,
+   "lambda_away": 1.3290625101242708,
    "pick": "home",
-   "pick_confidence": 0.4658215429076719,
+   "pick_confidence": 0.46582105372219595,
    "model_matches": 380,
    "data_note": "نموذج على 380 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1632137",
@@ -1520,7 +1560,7 @@
    "pick_confidence": null,
    "model_matches": 0,
    "data_note": "بيانات غير كافية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1556198",
@@ -1531,16 +1571,16 @@
    "away_name": "Sanfrecce Hiroshima",
    "home_id": "288",
    "away_id": "282",
-   "p_home": 0.36321757552543565,
-   "p_draw": 0.2651476300367059,
-   "p_away": 0.37163479443785835,
-   "lambda_home": 1.4717789256852576,
-   "lambda_away": 1.4908098117333037,
+   "p_home": 0.3632181711294368,
+   "p_draw": 0.265147686387875,
+   "p_away": 0.37163414248268833,
+   "lambda_home": 1.4717798495268861,
+   "lambda_away": 1.4908079120295883,
    "pick": "away",
-   "pick_confidence": 0.37163479443785835,
+   "pick_confidence": 0.37163414248268833,
    "model_matches": 380,
    "data_note": "نموذج على 380 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1657004",
@@ -1551,16 +1591,16 @@
    "away_name": "New England Revolution",
    "home_id": "1603",
    "away_id": "1609",
-   "p_home": 0.5451455213338922,
-   "p_draw": 0.2560873922773476,
-   "p_away": 0.1987670863887603,
-   "lambda_home": 1.7422589945646372,
-   "lambda_away": 0.9703674774285345,
+   "p_home": 0.5451449335878068,
+   "p_draw": 0.25608724963437435,
+   "p_away": 0.19876781677781885,
+   "lambda_home": 1.7422606849878894,
+   "lambda_away": 0.9703715264968773,
    "pick": "home",
-   "pick_confidence": 0.5451455213338922,
+   "pick_confidence": 0.5451449335878068,
    "model_matches": 513,
    "data_note": "نموذج على 513 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1657652",
@@ -1571,16 +1611,16 @@
    "away_name": "América W",
    "home_id": "14879",
    "away_id": "14868",
-   "p_home": 0.2876634979743425,
-   "p_draw": 0.17601079160383257,
-   "p_away": 0.5363257104218249,
-   "lambda_home": 2.173232162849555,
-   "lambda_away": 2.9048026950226165,
+   "p_home": 0.28766557477338567,
+   "p_draw": 0.17601167772554066,
+   "p_away": 0.5363227475010737,
+   "lambda_home": 2.173227030617184,
+   "lambda_away": 2.9047804090553,
    "pick": "away",
-   "pick_confidence": 0.5363257104218249,
+   "pick_confidence": 0.5363227475010737,
    "model_matches": 334,
    "data_note": "نموذج على 334 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1647148",
@@ -1591,16 +1631,16 @@
    "away_name": "Nacional",
    "home_id": "8237",
    "away_id": "8232",
-   "p_home": 0.9098289023157835,
-   "p_draw": 0.05364581154722046,
-   "p_away": 0.03652528613699605,
-   "lambda_home": 4.92733650019644,
-   "lambda_away": 1.2266487656190284,
+   "p_home": 0.909827917689092,
+   "p_draw": 0.05364630268114896,
+   "p_away": 0.03652577962975899,
+   "lambda_home": 4.927326178885249,
+   "lambda_away": 1.2266533073816197,
    "pick": "home",
-   "pick_confidence": 0.9098289023157835,
+   "pick_confidence": 0.909827917689092,
    "model_matches": 82,
    "data_note": "نموذج على 82 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1657612",
@@ -1611,16 +1651,16 @@
    "away_name": "Morvant Caledonia United",
    "home_id": "12566",
    "away_id": "12565",
-   "p_home": 0.13436603732699015,
-   "p_draw": 0.30624656553978624,
-   "p_away": 0.5593873971332236,
-   "lambda_home": 0.5758940792502126,
-   "lambda_away": 1.4140445833071034,
+   "p_home": 0.13436692326606026,
+   "p_draw": 0.30624716590736006,
+   "p_away": 0.5593859108265796,
+   "lambda_home": 0.5758961399074974,
+   "lambda_away": 1.4140414261248928,
    "pick": "away",
-   "pick_confidence": 0.5593873971332236,
+   "pick_confidence": 0.5593859108265796,
    "model_matches": 112,
    "data_note": "نموذج على 112 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1657613",
@@ -1631,16 +1671,16 @@
    "away_name": "Club Sando",
    "home_id": "12563",
    "away_id": "12561",
-   "p_home": 0.24355519494958908,
-   "p_draw": 0.4213370978769247,
-   "p_away": 0.3351077071734862,
-   "lambda_home": 0.6102067586343465,
-   "lambda_away": 0.7614749818881273,
+   "p_home": 0.24355519622087374,
+   "p_draw": 0.4213363249908831,
+   "p_away": 0.3351084787882431,
+   "lambda_home": 0.6102084317659798,
+   "lambda_away": 0.7614781226182339,
    "pick": "draw",
-   "pick_confidence": 0.4213370978769247,
+   "pick_confidence": 0.4213363249908831,
    "model_matches": 112,
    "data_note": "نموذج على 112 مباراة حقيقية",
-   "status": "draft"
+   "status": "skipped"
   }
  ]
 }
