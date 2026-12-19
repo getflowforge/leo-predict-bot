@@ -240,12 +240,16 @@ def publish(pred_id: int, chat_id: Optional[str] = None, auto: bool = False) -> 
         pass
 
     card_path = build_card(pred)
-    with open(card_path, "rb") as fh:
-        result = _call(
-            "sendPhoto",
-            data={"chat_id": target, "caption": caption_for(pred), "parse_mode": "HTML"},
-            files={"photo": fh},
-        )
+    try:
+        with open(card_path, "rb") as fh:
+            result = _call(
+                "sendPhoto",
+                data={"chat_id": target, "caption": caption_for(pred), "parse_mode": "HTML"},
+                files={"photo": fh},
+            )
+    except Exception as exc:  # فشل شبكة/تيليجرام: نرجّع خطأ بدل ما نكسر الدفعة
+        store.log("error", f"فشل إرسال توقع #{pred_id}: {exc}", "publisher")
+        return {"ok": False, "error": f"send failed: {exc}"}
     store.set_prediction_status(
         pred_id, "published",
         published_at=datetime.utcnow().isoformat(),

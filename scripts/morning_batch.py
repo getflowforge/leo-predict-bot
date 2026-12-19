@@ -75,7 +75,15 @@ def main() -> int:
 
     sent, failed = 0, []
     for i, pred in enumerate(todo, 1):
-        res = publisher.publish(pred["id"], auto=True)
+        res = {}
+        for attempt in (1, 2, 3):
+            try:
+                res = publisher.publish(pred["id"], auto=True)
+                break
+            except Exception as exc:  # شبكة اتحلت: نعيد المحاولة بدل ما الدفعة كلها تقع
+                res = {"ok": False, "error": f"exception: {exc}"}
+                print(f"RETRY {i} attempt={attempt} err={exc}")
+                time.sleep(5)
         if res.get("ok"):
             sent += 1
             print(f"SENT {i}/{len(todo)} id={pred['id']} msg={res.get('message_id')} "
