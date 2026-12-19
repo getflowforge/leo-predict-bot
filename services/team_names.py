@@ -76,7 +76,12 @@ AR_NAMES = {
 
 
 def _norm(name: str) -> str:
-    return " ".join((name or "").strip().lower().split())
+    t = (name or "").strip().lower()
+    for src, dst in (("ö", "o"), ("ü", "u"), ("ä", "a"), ("é", "e"), ("è", "e"), ("ê", "e"),
+                     ("à", "a"), ("â", "a"), ("ô", "o"), ("ç", "c"), ("í", "i"), ("ó", "o"),
+                     ("á", "a"), ("ñ", "n"), ("'", "")):
+        t = t.replace(src, dst)
+    return " ".join(t.split())
 
 
 _SUFFIXES = (" sc", " fc", " cf", " afc", " ac", " club", " calcio", " cd", " ca", " sk", " if", " ss")
@@ -101,4 +106,90 @@ def arabic(name: Optional[str]) -> str:
     parts = n.split()
     if parts and parts[0] in AR_NAMES:
         return AR_NAMES[parts[0]]
-    return name
+    return arabic_name(name)
+
+# --- أسماء إضافية + نطق عربي لكل فريق لاتيني (مفيش اسم لاتيني على الكارت) ---
+EXTRA = {
+    "barcelona": "برشلونة", "real madrid": "ريال مدريد", "real betis": "ريال بيتيس",
+    "real sociedad": "ريال سوسيداد", "valencia": "فالنسيا", "villarreal": "فياريال",
+    "sevilla": "إشبيلية", "espanyol": "إسبانيول", "osasuna": "أوساسونا", "cordoba": "كوردوبا",
+    "racing santander": "راسينج سانتاندير", "belgrano cordoba": "بيلجرانو كوردوبا",
+    "river plate": "ريفر بليت", "ac milan": "ميلان", "as roma": "روما", "juventus": "يوفنتوس",
+    "como": "كومو", "parma": "بارما", "sassuolo": "ساسولو", "bayer leverkusen": "باير ليفركوزن",
+    "eintracht frankfurt": "آينتراخت فرانكفورت", "borussia dortmund": "بوروسيا دورتموند",
+    "rb leipzig": "لايبزيج", "1. fc koln": "كولن", "fc augsburg": "أوجسبورج", "fsv mainz 05": "ماينز",
+    "hamburger sv": "هامبورج", "sc paderborn 07": "بادربورن", "sv elversberg": "إلفرسبيرج",
+    "manchester city": "مانشستر سيتي", "liverpool": "ليفربول", "tottenham": "توتنهام",
+    "newcastle": "نيوكاسل", "fulham": "فولهام", "leeds": "ليدز", "brentford": "برينتفورد",
+    "bournemouth": "بورنموث", "coventry": "كوفنتري", "hull city": "هال سيتي", "west ham": "وست هام",
+    "birmingham": "بيرمنجهام", "galatasaray": "غلطة سراي", "alanyaspor": "ألانيا سبور",
+    "paris saint germain": "باريس سان جيرمان", "montpellier": "مونبلييه", "auxerre": "أوكسير",
+    "annecy": "أنسي", "le havre": "لوهافر", "le mans": "لومان", "orleans": "أورليان",
+    "estac troyes": "تروا", "stade brestois 29": "بريست", "quevilly": "كوفيني",
+    "chambly thelle fc": "شامبلي", "chateaubriant": "شاتوبريان", "epinal": "إبينال",
+    "lannion": "لانيون", "limonest": "ليمونيست", "les ulis": "ليه أوليس",
+    "racing colombes 92": "راسينج كولومب", "saint-pierre milizac": "سان بيير ميليزاك",
+    "saint paul en jarez": "سان بول إن جاري", "st ouen l'aumone": "سان أوين",
+    "st-pryve st-hilaire": "سان بريفيه", "thaon": "تاوون", "union cosnoise": "يونيون كوزنوا",
+    "la tamponnaise": "لا تامبونيز", "beasain": "بياسين", "calvo sotelo": "كافو سوتيلو",
+    "vall de uxo": "فال دي أوكسو", "sevilla atletico": "إشبيلية أتلتيكو",
+}
+
+_ROMAN_SUFFIX = {"ii": "ب", "iii": "ج", "iv": "د"}
+
+_TRANSLIT = [
+    ("ch", "تش"), ("sh", "ش"), ("th", "ت"), ("kh", "خ"), ("gh", "غ"), ("ph", "ف"),
+    ("ou", "و"), ("oo", "و"), ("ea", "ي"), ("ai", "ي"), ("ei", "ي"),
+    ("a", "ا"), ("b", "ب"), ("c", "ك"), ("d", "د"), ("e", "ي"), ("f", "ف"), ("g", "ج"),
+    ("h", "ه"), ("i", "ي"), ("j", "ج"), ("k", "ك"), ("l", "ل"), ("m", "م"), ("n", "ن"),
+    ("o", "و"), ("p", "ب"), ("q", "ك"), ("r", "ر"), ("s", "س"), ("t", "ت"), ("u", "و"),
+    ("v", "ف"), ("w", "و"), ("x", "كس"), ("y", "ي"), ("z", "ز"),
+]
+
+
+def _translit(text: str) -> str:
+    t = (text or "").lower()
+    for src, dst in (("é", "e"), ("è", "e"), ("ê", "e"), ("à", "a"), ("â", "a"), ("ô", "o"),
+                     ("û", "u"), ("ù", "u"), ("ç", "s"), ("ï", "i"), ("î", "i"), ("'", ""), ("-", " ")):
+        t = t.replace(src, dst)
+    out = []
+    i = 0
+    while i < len(t):
+        for src, dst in _TRANSLIT:
+            if t.startswith(src, i):
+                out.append(dst)
+                i += len(src)
+                break
+        else:
+            ch = t[i]
+            out.append(" " if not ch.isalnum() else "")
+            i += 1
+    return " ".join("".join(out).split()) or (text or "")
+
+
+def arabic_name(name):
+    """اسم عربي دايمًا: قاموس ← بادئة ← ترجمة صوتية."""
+    if not name:
+        return ""
+    n = _norm(name)
+    if n in EXTRA:
+        return EXTRA[n]
+    base = n
+    roman = ""
+    for suffix, letter in _ROMAN_SUFFIX.items():
+        if base.endswith(" " + suffix):
+            base = base[: -len(suffix) - 1].strip()
+            roman = " " + letter
+            break
+    if base in EXTRA:
+        return EXTRA[base] + roman
+    if base in AR_NAMES:
+        return AR_NAMES[base] + roman
+    for suf in _SUFFIXES:
+        if base.endswith(suf):
+            trimmed = base[: -len(suf)].strip()
+            if trimmed in EXTRA:
+                return EXTRA[trimmed] + roman
+            if trimmed in AR_NAMES:
+                return AR_NAMES[trimmed] + roman
+    return _translit(base) + roman
