@@ -1,6 +1,7 @@
 {
  "fixtures": [
   "football:1550237",
+  "football:1550238",
   "football:1550244",
   "football:1557519",
   "football:1557523",
@@ -31,5 +32,5 @@
   "football:1653676",
   "football:1653677"
  ],
- "updated_at": "2026-12-19T06:23:30.293451+00:00"
+ "updated_at": "2026-12-19T06:24:38.695818+00:00"
 }
