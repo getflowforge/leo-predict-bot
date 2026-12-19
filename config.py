@@ -51,6 +51,8 @@ PUBLIC_URL = _env("PUBLIC_URL")                 # لاستخدام keep-alive ع
 PROMO_CODE = _env("PROMO_CODE", "LEO70").upper()
 PROMO_CODE_ACTIVE = _env("PROMO_CODE_ACTIVE", "1") == "1"
 PROMO_CODE_VALUE = float(_env("PROMO_CODE_VALUE", "70"))
+# نسبة البونص المعروضة في الكارت والكابشن (قابلة للتغيير من غير كود)
+PROMO_BONUS_PCT = _env("PROMO_BONUS_PCT", "300")
 
 # --- الحالة ---
 MODE = _env("LEO_MODE", "all")                  # all | bot | web

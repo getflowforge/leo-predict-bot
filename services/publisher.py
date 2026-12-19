@@ -285,11 +285,11 @@ def build_card(pred: Dict[str, Any]) -> str:
         )
         # الكارت على قالب مينا الجديد (render_template_v3) — وأي خطأ بيرجع للقالب
         # المعتمد القديم (render_template) وبعده للستايل القديم، بدل ما الكارت يفشل.
-        # شريط البونص تحت بيفضل فاضي لحد ما مينا يدي كود ورقم بونص معتمدين.
+        # سطر البونص بيجي من services/promo.card_line (كود + نسبة من الإعدادات).
         try:
             from cards.render_template_v3 import render_template_v3_card
 
-            png = render_template_v3_card(**{**card_kwargs, "promo_text": ""})
+            png = render_template_v3_card(**card_kwargs)
         except Exception:
             try:
                 from cards.render_template import render_template_card

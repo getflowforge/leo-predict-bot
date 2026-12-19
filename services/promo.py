@@ -26,11 +26,20 @@ def active() -> bool:
         return bool(config.PROMO_CODE_ACTIVE)
 
 
+def _bonus_pct() -> str:
+    """نسبة البونص المعروضة — من config.PROMO_BONUS_PCT (افتراضي 300%)."""
+    raw = str(getattr(config, "PROMO_BONUS_PCT", "300") or "300").strip().rstrip("%")
+    try:
+        return f"{float(raw):.0f}%"
+    except Exception:
+        return "300%"
+
+
 def short_line() -> str:
     """سطر قصير يتحط في الكابشن والكارت."""
     if not active() or not code():
         return ""
-    return f"🎟️ استخدم كود {code()} واستفيد ببونص 300%"
+    return f"🎟️ استخدم كود {code()} واستفيد ببونص {_bonus_pct()}"
 
 
 def settings_line() -> str:
@@ -50,4 +59,4 @@ def card_line() -> str:
     """نص الكارت: عربي بالكامل بدون إيموجي (الخط مش فيه إيموجي) وبدون مشاكل اتجاه."""
     if not active() or not code():
         return ""
-    return f"استخدم كود {code()} واستفيد ببونص 300%"
+    return f"استخدم كود {code()} واستفيد ببونص {_bonus_pct()}"

@@ -56,6 +56,11 @@ LABEL_X = 78
 LABEL_W = 300
 VAL_CX = 894
 
+# شريط البونص تحت — نفس سطر ومقاس وستايل النسخة اللي وافقت عليها،
+# والنص بيتوسط المساحة اللي بعد أيقونة المخطط (الأيقونة نفسها من القالب)
+BOTTOM_CX, BOTTOM_CY = 567, 1103
+BOTTOM_W = 620
+
 TRACK_SRC_X = 600                  # عمود نضيف من التراك بننسخ منه
 BAR_CAP = 17                       # كاب البار المدوّر اللي بنسيبه من القالب
 
@@ -306,13 +311,13 @@ def render_template_v3_card(
         draw_text(d, (_x(VAL_CX) + 1, vbase + 1), txt, vf, (0, 0, 0), anchor="ms")
         _gold_text(img, (_x(VAL_CX), vbase), txt, vf, anchor="ms")
 
-    # ------- سطر البونص جوه الشريط السفلي (سايبه فاضي لو مفيش نص)
+    # ------- سطر البونص جوه الشريط السفلي (نفس سطر النسخة المعتمدة)
     if promo_text:
         promo_text = re.sub(r"(\d+(?:\.\d+)?%)", "\u2066\\1\u2069", promo_text)
         d = ImageDraw.Draw(img)
-        pf = _fit(ar(promo_text), "Tajawal-Bold.ttf", _y(34), _y(18), _x(600))
-        draw_text(d, (_x(512), _y(1075) + 1), ar(promo_text), pf, (0, 0, 0), anchor="mm")
-        draw_text(d, (_x(512), _y(1075)), ar(promo_text), pf, (247, 240, 220), anchor="mm")
+        pf = _fit(ar(promo_text), "Tajawal-Bold.ttf", _y(34), _y(18), _x(BOTTOM_W))
+        draw_text(d, (_x(BOTTOM_CX), _y(BOTTOM_CY) + 1), ar(promo_text), pf, (0, 0, 0), anchor="mm")
+        draw_text(d, (_x(BOTTOM_CX), _y(BOTTOM_CY)), ar(promo_text), pf, (247, 240, 220), anchor="mm")
 
     out = io.BytesIO()
     img.save(out, format="PNG")
