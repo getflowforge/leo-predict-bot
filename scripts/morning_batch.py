@@ -65,6 +65,14 @@ def main() -> int:
     todo.sort(key=lambda p: p.get("kickoff") or "")
     print(f"MORNING_QUEUE {len(todo)}")
 
+    if os.environ.get("DRY_RUN") == "1":
+        print("QUEUE_PREVIEW " + json.dumps(
+            [{"id": p["id"], "match": f"{p.get('home_name')} x {p.get('away_name')}",
+              "kickoff": (p.get("kickoff") or "")[11:16],
+              "pct": [round((p.get("p_home") or 0) * 100), round((p.get("p_draw") or 0) * 100),
+                      round((p.get("p_away") or 0) * 100)]} for p in todo[:5]], ensure_ascii=False))
+        return 0
+
     sent, failed = 0, []
     for i, pred in enumerate(todo, 1):
         res = publisher.publish(pred["id"], auto=True)
