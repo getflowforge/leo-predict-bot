@@ -182,8 +182,8 @@ def build_card(pred: Dict[str, Any]) -> str:
     else:
         png = render_football_card(
             league_name=pred.get("league_name") or "",
-            home_name=pred.get("home_name") or "",
-            away_name=pred.get("away_name") or "",
+            home_name=team_names.arabic(pred.get("home_name") or ""),
+            away_name=team_names.arabic(pred.get("away_name") or ""),
             kickoff_text=_kickoff_text(pred.get("kickoff")),
             probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
             lambda_home=pred.get("lambda_home") or 0,
