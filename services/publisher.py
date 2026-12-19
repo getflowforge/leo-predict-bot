@@ -61,6 +61,19 @@ def _no_stats(pred: Dict[str, Any]) -> bool:
     return pred.get("p_home") is None and pred.get("p_away") is None
 
 
+def pct_triple(pred: Dict[str, Any]):
+    """النسب المعروضة كأعداد صحيحة مجموعها ١٠٠ بالظبط (largest remainder)."""
+    vals = [float(pred.get("p_home") or 0), float(pred.get("p_draw") or 0), float(pred.get("p_away") or 0)]
+    total = sum(vals) or 1.0
+    raw = [v / total * 100 for v in vals]
+    floors = [int(x) for x in raw]
+    rem = 100 - sum(floors)
+    order = sorted(range(3), key=lambda i: raw[i] - floors[i], reverse=True)
+    for i in order[: max(rem, 0)]:
+        floors[i] += 1
+    return floors
+
+
 def caption_for(pred: Dict[str, Any]) -> str:
     """قالب الكابشن المعتمد من المستخدم — نفس الترتيب حرفيًا لكل كارت."""
     home_raw = pred.get("home_name") or ""
@@ -95,10 +108,11 @@ def caption_for(pred: Dict[str, Any]) -> str:
         if elo_a or elo_b:
             lines.append(f"تصنيف إيلو: {elo_a:.0f} — {elo_b:.0f}" if (elo_a and elo_b) else f"تصنيف إيلو: {elo_a or elo_b:.0f}")
     else:
+        ph, pd, pa = pct_triple(pred)
         lines += [
-            f"فوز {home}: {_fmt_pct(pred.get('p_home'))}",
-            f"تعادل: {_fmt_pct(pred.get('p_draw'))}",
-            f"فوز {away}: {_fmt_pct(pred.get('p_away'))}",
+            f"فوز {home}: {ph}%",
+            f"تعادل: {pd}%",
+            f"فوز {away}: {pa}%",
             "",
             f"التوقع: {_pick_label(pred.get('pick', ''), home, away)} ({_fmt_pct(pred.get('pick_confidence'))})",
             f"الأهداف المتوقعة: {pred.get('lambda_home') or 0:.2f} — {pred.get('lambda_away') or 0:.2f}",
@@ -185,7 +199,9 @@ def build_card(pred: Dict[str, Any]) -> str:
             home_name=team_names.arabic(pred.get("home_name") or ""),
             away_name=team_names.arabic(pred.get("away_name") or ""),
             kickoff_text=_kickoff_text(pred.get("kickoff")),
-            probs={"home": pred.get("p_home") or 0, "draw": pred.get("p_draw") or 0, "away": pred.get("p_away") or 0},
+            probs=({"home": pct_triple(pred)[0] / 100, "draw": pct_triple(pred)[1] / 100,
+                    "away": pct_triple(pred)[2] / 100} if not _no_stats(pred) else
+                   {"home": 0, "draw": 0, "away": 0}),
             lambda_home=pred.get("lambda_home") or 0,
             lambda_away=pred.get("lambda_away") or 0,
             home_badge=home_badge,
