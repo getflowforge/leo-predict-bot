@@ -24,6 +24,8 @@ def call(method: str, **params):
 def main() -> int:
     store.init_db()
     print("state import rows:", state_db.import_state())
+    store.set_setting("publish_enabled", "1")
+    store.set_setting("auto_publish_enabled", "1")
     out = []
     for pid in IDS:
         pred = store.get_prediction(pid)
