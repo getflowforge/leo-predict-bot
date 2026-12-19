@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -394,6 +394,70 @@ def tennis_sample_note(matches_a: int, matches_b: int) -> str:
     if low >= 5:
         return ""
     return f"عينة صغيرة ({matches_a} و{matches_b} مباراة)"
+
+
+DIGEST_TITLE = "مباريات بثقة منخفضة — تحليل احتمالي"
+_AR_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+
+
+def _clock(iso: Optional[str]) -> str:
+    """ساعة الماتش بأرقام عربية (١٤:٣٠)."""
+    if not iso:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
+        hh = "".join(_AR_DIGITS[int(c)] for c in f"{dt.hour:02d}")
+        mm = "".join(_AR_DIGITS[int(c)] for c in f"{dt.minute:02d}")
+        return f"{hh}:{mm}"
+    except Exception:
+        return ""
+
+
+def digest_lines(preds: List[Dict[str, Any]], title: str = DIGEST_TITLE) -> List[str]:
+    """سطور الرسالة المجمّعة للمباريات اللي مش هتنزل كارت فردي."""
+    lines = [f"📊 {title}",
+             "الأرقام: فوز صاحب الأرض / تعادل / فوز الضيف",
+             ""]
+    for pred in preds:
+        home = team_names.arabic(pred.get("home_name") or "")
+        away = team_names.arabic(pred.get("away_name") or "")
+        lg = league_arabic(pred.get("league_name"))
+        ph, pd_, pa = pct_triple(pred)
+        clock = _clock(pred.get("kickoff"))
+        head = f"• {lg} — {home} × {away}" + (f" · {clock}" if clock else "")
+        lines.append(head)
+        lines.append("   \u200e%d%%\u200e / \u200e%d%%\u200e / \u200e%d%%\u200e" % (ph, pd_, pa))
+    lines += ["", "الفرق بين الاحتمالات ضعيف — دي أرقام النموذج، مش ترشيحات قوية."]
+    return lines
+
+
+def _chunk(lines: List[str], limit: int = 3500) -> List[str]:
+    chunks, cur = [], ""
+    for line in lines:
+        if cur and len(cur) + len(line) + 1 > limit:
+            chunks.append(cur)
+            cur = line
+        else:
+            cur = (cur + "\n" + line) if cur else line
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def send_digest(preds: List[Dict[str, Any]], chat_id: Optional[str] = None,
+                title: str = DIGEST_TITLE) -> Dict[str, Any]:
+    """رسالة واحدة مجمّعة بدل كروت فردية (قرار المستخدم: المنخفض يتجمّع)."""
+    if not preds:
+        return {"ok": True, "message_ids": [], "count": 0}
+    target = chat_id or config.CHANNEL_ID
+    if not target:
+        return {"ok": False, "error": "مفيش قناة"}
+    ids = []
+    for chunk in _chunk(digest_lines(preds, title)):
+        result = _call("sendMessage", data={"chat_id": target, "text": chunk,
+                                            "disable_web_page_preview": True})
+        ids.append(result.get("message_id"))
+    return {"ok": True, "message_ids": ids, "count": len(preds)}
 
 
 def build_tennis_analysis_card(player_a: str, player_b: str, probs: Dict[str, float], history_matches: int, small_sample: str = "") -> str:

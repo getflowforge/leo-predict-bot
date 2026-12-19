@@ -21,6 +21,10 @@ from services import leagues, predictor, publisher, state_db  # noqa: E402
 BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "6"))
 BATCH_PAUSE = int(os.environ.get("BATCH_PAUSE_SECONDS", "60"))
 
+# قرار المستخدم (١٩ ديسمبر): الكروت اللي أعلى نسبة فيها ٥٠٪ وطالع تتنشر فردية
+# بدرجة ثقتها، والباقي يتجمّع في رسالة واحدة. وسقف الكروت الفردية ١٢ في اليوم.
+MAX_INDIVIDUAL = int(os.environ.get("MAX_INDIVIDUAL_CARDS", "12"))
+
 
 def main() -> int:
     store.init_db()
@@ -76,6 +80,20 @@ def main() -> int:
     todo.sort(key=lambda p: p.get("kickoff") or "")
     print(f"MORNING_QUEUE {len(todo)}")
 
+    def _top(pred):
+        ph, pd, pa = publisher.pct_triple(pred)
+        return max(ph, pd, pa)
+
+    confident = [p for p in todo if _top(p) >= publisher.CONF_MID]
+    low_conf = [p for p in todo if _top(p) < publisher.CONF_MID]
+    confident.sort(key=_top, reverse=True)
+    individual = confident[:MAX_INDIVIDUAL]
+    overflow = confident[MAX_INDIVIDUAL:]
+    digest_items = low_conf + overflow
+    print("PARTITION " + json.dumps({"individual": len(individual), "low": len(low_conf),
+                                     "overflow": len(overflow), "max_individual": MAX_INDIVIDUAL},
+                                    ensure_ascii=False))
+
     if os.environ.get("DRY_RUN") == "1":
         print("QUEUE_PREVIEW " + json.dumps(
             [{"id": p["id"], "match": f"{p.get('home_name')} x {p.get('away_name')}",
@@ -85,7 +103,7 @@ def main() -> int:
         return 0
 
     sent, failed = 0, []
-    for i, pred in enumerate(todo, 1):
+    for i, pred in enumerate(individual, 1):
         res = {}
         for attempt in (1, 2, 3):
             try:
@@ -97,16 +115,33 @@ def main() -> int:
                 time.sleep(5)
         if res.get("ok"):
             sent += 1
-            print(f"SENT {i}/{len(todo)} id={pred['id']} msg={res.get('message_id')} "
+            print(f"SENT {i}/{len(individual)} id={pred['id']} msg={res.get('message_id')} "
                   f"{pred.get('home_name')} x {pred.get('away_name')}")
         else:
             failed.append({"id": pred["id"], "match": f"{pred.get('home_name')} x {pred.get('away_name')}",
                            "error": res.get("error")})
-            print(f"SKIP {i}/{len(todo)} id={pred['id']} reason={res.get('error')}")
-        if i % BATCH_SIZE == 0 and i < len(todo):
+            print(f"SKIP {i}/{len(individual)} id={pred['id']} reason={res.get('error')}")
+        if i % BATCH_SIZE == 0 and i < len(individual):
             time.sleep(BATCH_PAUSE)
-    print("MORNING_RESULT " + json.dumps({"sent": sent, "failed": len(failed), "failed_items": failed[:10]},
-                                         ensure_ascii=False))
+    digest = {"ok": True, "message_ids": [], "count": 0}
+    if digest_items:
+        try:
+            digest = publisher.send_digest(digest_items)
+        except Exception as exc:  # الرسالة المجمّعة ما تقعش الدفعة
+            digest = {"ok": False, "error": str(exc)}
+            print("DIGEST_FAILED", exc)
+        if digest.get("ok"):
+            first_msg = (digest.get("message_ids") or [None])[0]
+            for pred in digest_items:
+                store.set_prediction_status(pred["id"], "skipped",
+                                            channel_message_id=first_msg,
+                                            published_at=datetime.utcnow().isoformat())
+        print("DIGEST " + json.dumps(digest, ensure_ascii=False))
+    print("MORNING_RESULT " + json.dumps({"sent": sent, "failed": len(failed), "failed_items": failed[:10],
+                                         "digest": digest.get("count", 0),
+                                         "digest_messages": digest.get("message_ids", []),
+                                         "individual_cap": MAX_INDIVIDUAL},
+                                        ensure_ascii=False))
     try:
         print("STATE_COMMIT", state_db.commit_state("state snapshot (morning batch)"))
     except Exception as exc:
