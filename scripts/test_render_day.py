@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
-from data import api_football, store  # noqa: E402
+from data import store  # noqa: E402
 from services import leagues, predictor, publisher  # noqa: E402
 
 
@@ -44,11 +44,10 @@ def main() -> int:
     except Exception as exc:
         print("state import failed:", exc)
 
-    try:
-        items = api_football.fixtures_for_date(day)
-        print(f"FIXTURES {day} fetched={len(items)} stored={api_football.store_fixtures(items)}")
-    except Exception as exc:
-        print("fixtures fetch failed:", exc)
+    from data import fixture_source
+
+    stored, source, note = fixture_source.fetch_and_store(day)
+    print(f"FIXTURES {day} source={source or 'none'} stored={stored}" + (f" note={note}" if note else ""))
 
     try:
         print("PREDICT_BUILD", predictor.build_for_date(day))
