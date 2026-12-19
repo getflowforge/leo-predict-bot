@@ -86,6 +86,39 @@ def _norm(name: str) -> str:
 
 _SUFFIXES = (" sc", " fc", " cf", " afc", " ac", " club", " calcio", " cd", " ca", " sk", " if", " ss")
 
+# بادئات بتتكرر قبل اسم النادي ("SC Freiburg"، "VfB Stuttgart"، "1899 Hoffenheim")
+_LEAD_TOKENS = {"sc", "fc", "vfb", "vfl", "tsg", "sv", "fsv", "spvgg", "ac", "as", "ss", "us",
+                "ssc", "cf", "rcd", "rc", "ca", "ud", "sd", "afc", "cfc", "bc", "acf",
+                "1899", "1900", "1904", "1907", "1909", "1913", "04", "05", "07", "09", "1", "2"}
+
+_KEY_INDEX = None
+
+
+def _key_index():
+    """فهرس مفاتيح القواميس بعد التطبيع — عشان "borussia mönchengladbach" تتلقى وهي مكتوبة بحروف عادية."""
+    global _KEY_INDEX
+    if _KEY_INDEX is None:
+        idx = {}
+        for table in (AR_NAMES, EXTRA):
+            for key, val in table.items():
+                idx.setdefault(_norm(key), val)
+        _KEY_INDEX = idx
+    return _KEY_INDEX
+
+
+def _lookup(n: str) -> str:
+    """قاموس ← بعد شيل البادئة ← مطابقة بالكلمات (كل كلمات الاسم المعروف موجودة في الاسم اللي عندنا)."""
+    idx = _key_index()
+    if n in idx:
+        return idx[n]
+    tokens = n.split()
+    while len(tokens) > 1 and tokens[0] in _LEAD_TOKENS:
+        tokens = tokens[1:]
+        cand = " ".join(tokens)
+        if cand in idx:
+            return idx[cand]
+    return ""
+
 
 def arabic(name: Optional[str]) -> str:
     """الاسم العربي لو موجود، وإلا الاسم الأصلي.
@@ -106,6 +139,11 @@ def arabic(name: Optional[str]) -> str:
     parts = n.split()
     if parts and parts[0] in AR_NAMES:
         return AR_NAMES[parts[0]]
+    if parts and parts[-1] in _ROMAN_SUFFIX:
+        return arabic_name(name)          # "Real Madrid III" → ريال مدريد ج
+    hit = _lookup(n)
+    if hit:
+        return hit
     return arabic_name(name)
 
 # --- أسماء إضافية + نطق عربي لكل فريق لاتيني (مفيش اسم لاتيني على الكارت) ---
@@ -133,6 +171,9 @@ EXTRA = {
     "st-pryve st-hilaire": "سان بريفيه", "thaon": "تاوون", "union cosnoise": "يونيون كوزنوا",
     "la tamponnaise": "لا تامبونيز", "beasain": "بياسين", "calvo sotelo": "كافو سوتيلو",
     "vall de uxo": "فال دي أوكسو", "sevilla atletico": "إشبيلية أتلتيكو",
+    "schalke": "شالكه", "schalke 04": "شالكه", "elche": "إلتشي",
+    "bor monchengladbach": "بوروسيا مونشنغلادباخ", "monchengladbach": "بوروسيا مونشنغلادباخ",
+    "hoffenheim": "هوفنهايم", "freiburg": "فرايبورج", "stuttgart": "شتوتجارت",
 }
 
 _ROMAN_SUFFIX = {"ii": "ب", "iii": "ج", "iv": "د"}
@@ -192,4 +233,7 @@ def arabic_name(name):
                 return EXTRA[trimmed] + roman
             if trimmed in AR_NAMES:
                 return AR_NAMES[trimmed] + roman
+    hit = _lookup(base)
+    if hit:
+        return hit + roman
     return _translit(base) + roman
