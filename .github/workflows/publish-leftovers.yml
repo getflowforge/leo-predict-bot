@@ -1,0 +1,30 @@
+name: publish leftovers
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Prefetch missing badges
+        run: |
+          mkdir -p data/badges
+          for id in 3196 13630 3218 111; do
+            curl -s -o "data/badges/football_${id}.png" "https://media.api-sports.io/football/teams/${id}.png"
+            echo "badge $id $(wc -c < data/badges/football_${id}.png) bytes"
+          done
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/morning_batch.py
