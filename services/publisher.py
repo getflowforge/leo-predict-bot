@@ -264,7 +264,7 @@ def build_card(pred: Dict[str, Any]) -> str:
             else "",
         )
     else:
-        png = render_football_card(
+        card_kwargs = dict(
             league_name=league_arabic(pred.get("league_name")),
             home_name=team_names.arabic(pred.get("home_name") or ""),
             away_name=team_names.arabic(pred.get("away_name") or ""),
@@ -282,6 +282,12 @@ def build_card(pred: Dict[str, Any]) -> str:
             promo_text=promo_text,
             no_stats=_no_stats(pred),
         )
+        try:
+            from cards.render_stadium import render_stadium_card
+
+            png = render_stadium_card(**card_kwargs)
+        except Exception:
+            png = render_football_card(**card_kwargs)
     with open(path, "wb") as fh:
         fh.write(png)
     return path

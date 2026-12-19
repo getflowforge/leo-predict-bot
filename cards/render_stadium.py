@@ -342,9 +342,9 @@ def render_stadium_card(
     d.line([(1006, 224), (1006, 236)], fill=(216, 178, 76), width=4)
 
     # ------- إطار الدوري السداسي
-    lf = _fit_font(ar(league_name), "Tajawal-Bold.ttf", 40, 24, 620)
-    tw = lf.getbbox(ar(league_name))[2] - lf.getbbox(ar(league_name))[0]
-    hex_w = min(max(tw + 150, 380), 760)
+    lf = _fit(ar(league_name), "Tajawal-Bold.ttf", 40, 22, 640)
+    tw = int(_text_w(ar(league_name), lf))
+    hex_w = min(max(tw + 210, 400), 840)
     img = _glow(img, W // 2, 300, 210, (120, 90, 30), 70)
     d = ImageDraw.Draw(img)
     _hex_frame(d, W // 2, 300, hex_w, 92)
