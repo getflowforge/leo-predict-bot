@@ -357,7 +357,7 @@ def render_football_card(
 
     # VS
     _rounded_rect(d, [W // 2 - 46, 500, W // 2 + 46, 576], 38, fill=(18, 16, 8), outline=GOLD_DARK, width=2)
-    draw_gold_text(img, (W // 2, 538), "VS", _font("Tajawal-ExtraBold.ttf", 40), anchor="mm")
+    draw_gold_text(img, (W // 2, 538), ar("ضد"), _font("Tajawal-ExtraBold.ttf", 34), anchor="mm")
     d = ImageDraw.Draw(img)
 
     # شرائط الاحتمالات
@@ -460,7 +460,7 @@ def render_tennis_card(
     draw_text(d, (230, 626), ar(player_a), af, TEXT, anchor="ma")
     draw_text(d, (W - 230, 626), ar(player_b), bf, TEXT, anchor="ma")
     _rounded_rect(d, [W // 2 - 46, 500, W // 2 + 46, 576], 38, fill=(18, 16, 8), outline=GOLD_DARK, width=2)
-    draw_gold_text(img, (W // 2, 538), "VS", _font("Tajawal-ExtraBold.ttf", 40), anchor="mm")
+    draw_gold_text(img, (W // 2, 538), ar("ضد"), _font("Tajawal-ExtraBold.ttf", 34), anchor="mm")
     d = ImageDraw.Draw(img)
 
     y0 = 780

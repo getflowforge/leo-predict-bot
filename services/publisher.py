@@ -41,11 +41,55 @@ def _kickoff_text(iso: Optional[str]) -> str:
         return ""
     try:
         dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
-        h12 = dt.hour % 12 or 12
-        ampm = "AM" if dt.hour < 12 else "PM"
-        return f"{dt.day} {_AR_MONTHS[dt.month]} {dt.year} · \u200e{h12}:{dt.minute:02d} {ampm}\u200e"
+        # ٢٤ ساعة بأرقام عربية (19:30) — قرار المستخدم
+        def _ar_num(v, width=2):
+            return "".join("٠١٢٣٤٥٦٧٨٩"[int(c)] for c in str(v).zfill(width))
+
+        return f"{_ar_num(dt.day)} {_AR_MONTHS[dt.month]} {_ar_num(dt.year, 4)} · {_ar_num(dt.hour)}:{_ar_num(dt.minute)}"
     except Exception:
         return iso[:16].replace("T", " ")
+
+
+LEAGUE_AR = {
+    "segunda división": "الدرجة الثانية الإسبانية",
+    "segunda division": "الدرجة الثانية الإسبانية",
+    "la liga": "الدوري الإسباني",
+    "premier league": "الدوري الإنجليزي",
+    "bundesliga": "الدوري الألماني",
+    "serie a": "الدوري الإيطالي",
+    "ligue 1": "الدوري الفرنسي",
+    "coupe de france": "كأس فرنسا",
+    "championship": "دوري البطولة الإنجليزي",
+    "süper lig": "الدوري التركي",
+    "caf champions league": "دوري أبطال أفريقيا",
+    "primera división rfef": "الدرجة الأولى الإسبانية",
+    "primera division rfef": "الدرجة الأولى الإسبانية",
+    "segunda división rfef": "الدرجة الثانية الإسبانية",
+    "segunda division rfef": "الدرجة الثانية الإسبانية",
+    "tercera división rfef": "الدرجة الثالثة الإسبانية",
+    "tercera division rfef": "الدرجة الثالثة الإسبانية",
+    "j1 league": "الدوري الياباني",
+    "liga mx": "الدوري المكسيكي",
+    "major league soccer": "الدوري الأمريكي",
+    "pro league": "الدوري البلجيكي",
+    "division di honor": "دوري الشرف",
+    "trofeo de campeones de la superliga": "كأس السوبر الأرجنتيني",
+    "premiership": "الدوري الاسكتلندي",
+    "league one": "الدرجة الأولى الإنجليزي",
+    "league two": "الدرجة الثانية الإنجليزي"
+}
+
+
+def league_arabic(name: Optional[str]) -> str:
+    """اسم الدوري بالعربي لو معروف، وإلا نطق صوتي عربي."""
+    if not name:
+        return ""
+    from services.team_names import _translit
+
+    key = " ".join((name or "").strip().lower().split())
+    if key in LEAGUE_AR:
+        return LEAGUE_AR[key]
+    return _translit(name)
 
 
 def _fmt_pct(value: Optional[float]) -> str:
@@ -82,7 +126,7 @@ def caption_for(pred: Dict[str, Any]) -> str:
     away = team_names.arabic(away_raw)
     is_tennis = str(pred.get("sport") or "") == "tennis"
     lines = [
-        f"👑 LEO PREDICT — {pred.get('league_name') or 'تحليل'}",
+        f"👑 LEO PREDICT — {league_arabic(pred.get('league_name')) or 'تحليل'}",
         f"{home} × {away}",
         "",
     ]
@@ -195,7 +239,7 @@ def build_card(pred: Dict[str, Any]) -> str:
         )
     else:
         png = render_football_card(
-            league_name=pred.get("league_name") or "",
+            league_name=league_arabic(pred.get("league_name")),
             home_name=team_names.arabic(pred.get("home_name") or ""),
             away_name=team_names.arabic(pred.get("away_name") or ""),
             kickoff_text=_kickoff_text(pred.get("kickoff")),
