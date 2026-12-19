@@ -42,6 +42,7 @@ AR_NAMES = {
     "montpellier": "مونبلييه", "reims": "ريمس", "brest": "بريست", "auxerre": "أوكسير",
     # مصر
     "al ahly": "الأهلي", "ahly": "الأهلي", "zamalek": "الزمالك", "pyramids": "بيراميدز",
+    "young africans": "يانج أفريكانز", "mc alger": "مولودية الجزائر", "club africain": "النادي الإفريقي",
     "pyramids fc": "بيراميدز", "al ittihad alexandria": "الاتحاد السكندري", "ismaily": "الإسماعيلي",
     "al masry": "المصري", "masry": "المصري", "ceramica cleopatra": "سيراميكا كليوباترا",
     "future fc": "فيوتشر", "modern future": "مودرن فيوتشر", "enppi": "إنبي", "smouha": "سموحة",
@@ -78,8 +79,26 @@ def _norm(name: str) -> str:
     return " ".join((name or "").strip().lower().split())
 
 
+_SUFFIXES = (" sc", " fc", " cf", " afc", " ac", " club", " calcio", " cd", " ca", " sk", " if", " ss")
+
+
 def arabic(name: Optional[str]) -> str:
-    """الاسم العربي لو موجود، وإلا الاسم الأصلي."""
+    """الاسم العربي لو موجود، وإلا الاسم الأصلي.
+
+    بيتعامل مع اللواحق الشائعة: "Zamalek SC" → "الزمالك"، "Al Ahly SC" → "الأهلي".
+    """
     if not name:
         return ""
-    return AR_NAMES.get(_norm(name), name)
+    n = _norm(name)
+    if n in AR_NAMES:
+        return AR_NAMES[n]
+    trimmed = n
+    for suf in _SUFFIXES:
+        if trimmed.endswith(suf):
+            trimmed = trimmed[: -len(suf)].strip()
+            if trimmed in AR_NAMES:
+                return AR_NAMES[trimmed]
+    parts = n.split()
+    if parts and parts[0] in AR_NAMES:
+        return AR_NAMES[parts[0]]
+    return name
