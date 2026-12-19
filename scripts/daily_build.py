@@ -1,0 +1,82 @@
+"""بناء يومي: نداء واحد يجيب كل ماتشات اليوم، يخزّنها، ويعمل توقعات + كروت بدون نسب للمهم.
+
+    python scripts/daily_build.py [--day YYYY-MM-DD]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import os
+from collections import Counter
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import config  # noqa: E402
+from data import api_football, store  # noqa: E402
+from services import leagues, predictor  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--day", default=datetime.now(config.TZ).strftime("%Y-%m-%d"))
+    args = ap.parse_args()
+    day = args.day
+
+    store.init_db()
+    try:
+        from services import state_db
+
+        state_db.import_state()
+    except Exception as exc:
+        print("state import failed:", exc)
+
+    items = api_football.fixtures_for_date(day)
+    stored = api_football.store_fixtures(items)
+    print(f"FIXTURES day={day} fetched={len(items)} stored={stored}")
+
+    # توقعات من النماذج المتاحة (الدوريات اللي عندنا لها تاريخ)
+    try:
+        built = predictor.build_for_date(day)
+        print("PREDICT_BUILD", json.dumps(built, ensure_ascii=False)[:300])
+    except Exception as exc:
+        print("build_for_date failed:", exc)
+
+    # ماتشات مهمة من غير توقع → صف توقع بدون أرقام (كارت "بيانات غير كافية")
+    have = {p.get("fixture_id") for p in store.predictions_by_status(None, limit=5000)}
+    added = 0
+    important = 0
+    for fx in store.fixtures_on(day):
+        if not leagues.is_important(fx.get("league_name"), fx.get("home_name"), fx.get("away_name")):
+            continue
+        important += 1
+        if fx["id"] in have:
+            continue
+        try:
+            store.save_prediction({
+                "fixture_id": fx["id"], "sport": "football",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "kickoff": fx["kickoff"], "league_name": fx.get("league_name"),
+                "home_name": fx.get("home_name"), "away_name": fx.get("away_name"),
+                "home_id": fx.get("home_id"), "away_id": fx.get("away_id"),
+                "p_home": None, "p_draw": None, "p_away": None,
+                "lambda_home": None, "lambda_away": None, "pick": None,
+                "pick_confidence": None, "model_matches": 0,
+                "data_note": "بيانات غير كافية", "status": "draft",
+            })
+            added += 1
+        except Exception as exc:
+            print("save failed", fx["id"], exc)
+    print(f"IMPORTANT_MATCHES {important} NEW_NO_STATS {added}")
+
+    counts = Counter()
+    for p in store.predictions_by_status(None, limit=5000):
+        if str(p.get("kickoff") or "").startswith(day):
+            counts[(p.get("league_name") or "?")] += 1
+    print("PREDICTIONS_BY_LEAGUE", json.dumps(counts.most_common(20), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

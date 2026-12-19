@@ -16,15 +16,18 @@ def _api_counter() -> int:
 
 def fixtures_complete(day: str) -> bool:
     """هل كل مباريات اليوم ده محسومة ومخزنة؟ (يمنع طلب متكرر لنفس اليوم)."""
+    # اليوم يعتبر مكتمل لما يبقى فيه ماتشات ومفيش ولا ماتش لسه مبداش أو شغال
+    pending_states = ('NS', 'TBD', '1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'SUSP', 'INT')
+    marks = ",".join("?" for _ in pending_states)
     with store.connect() as con:
         row = con.execute(
-            "SELECT count(*) total, sum(CASE WHEN status IN ('FT','AET','PEN') THEN 1 ELSE 0 END) finished"
+            f"SELECT count(*) total, sum(CASE WHEN status IN ({marks}) THEN 1 ELSE 0 END) pending"
             " FROM fixtures WHERE substr(kickoff,1,10)=?",
-            (day,),
+            (*pending_states, day),
         ).fetchone()
     if not row or not row["total"]:
         return False
-    return row["total"] == row["finished"]
+    return (row["pending"] or 0) == 0
 
 
 def refresh_finished(day: Optional[str] = None, force: bool = False) -> Dict[str, Any]:
