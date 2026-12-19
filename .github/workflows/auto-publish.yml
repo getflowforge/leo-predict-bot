@@ -7,8 +7,7 @@ on:
         description: "1 = عرض المستحق بدون نشر"
         required: false
         default: "0"
-  schedule:
-    - cron: "*/30 * * * *"
+  # النشر المتقطّع اتوقف بقرار المستخدم — بقى دفعة واحدة الصبح (morning-batch.yml)
 
 permissions:
   contents: write
