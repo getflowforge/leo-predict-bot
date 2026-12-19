@@ -48,7 +48,8 @@ def main() -> int:
     added = 0
     important = 0
     for fx in store.fixtures_on(day):
-        if not leagues.is_important(fx.get("league_name"), fx.get("home_name"), fx.get("away_name")):
+        if not leagues.is_important(fx.get("league_name"), fx.get("home_name"), fx.get("away_name"),
+                                    league_id=fx.get("league_id")):
             continue
         important += 1
         if fx["id"] in have:
@@ -69,6 +70,23 @@ def main() -> int:
         except Exception as exc:
             print("save failed", fx["id"], exc)
     print(f"IMPORTANT_MATCHES {important} NEW_NO_STATS {added}")
+
+    # تنظيف: أي توقع لليوم لسه draft ومش مهم بالفلتر الحالي (بمعرّف الدوري) يتعلّم skipped
+    stale = 0
+    for pred in store.predictions_by_status(None, limit=5000):
+        if (pred.get("status") or "") not in ("draft",):
+            continue
+        if not str(pred.get("kickoff") or "").startswith(day):
+            continue
+        fx = store.get_fixture(pred.get("fixture_id") or "") or {}
+        if not fx:
+            continue
+        if leagues.is_important(fx.get("league_name"), fx.get("home_name"), fx.get("away_name"),
+                                league_id=fx.get("league_id")):
+            continue
+        store.set_prediction_status(pred["id"], "skipped")
+        stale += 1
+    print(f"STALE_SKIPPED {stale}")
 
     # حفظ كل توقعات اليوم (بالأرقام والبدون أرقام) في data/today.json عشان دورات النشر
     # التلقائي تلاقيها من غير أي طلب API إضافي.

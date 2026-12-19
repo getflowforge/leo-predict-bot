@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 # معرّفات API-Football للدوريات/البطولات المهمة
@@ -112,9 +113,43 @@ def is_big_team(name: Optional[str]) -> bool:
     return False
 
 
+
+
+# --- استثناءات: بطولات ناشئين/نساء/احتياطي مش محتوى جمهور LEO ---
+_AGE_WOMEN_TOKENS = {
+    "u16", "u17", "u18", "u19", "u20", "u21", "u22", "u23",
+    "women", "womens", "woman", "frauen", "femenil", "feminine", "feminino",
+    "primavera", "reserve", "reserves", "youth", "academy", "junior", "juniors",
+}
+
+
+def _tokens(text):
+    return [t for t in re.split(r"[^0-9a-z\u0600-\u06FF]+", (text or "").lower()) if t]
+
+
+def is_age_or_women(text) -> bool:
+    """ناشئين/نساء/احتياطي: دوري أو فريق من الفئات دي."""
+    toks = _tokens(text)
+    for t in toks:
+        if t in _AGE_WOMEN_TOKENS:
+            return True
+        if len(t) == 3 and t[0] == "u" and t[1:].isdigit():
+            return True
+    if toks and toks[-1] == "w":
+        return True
+    return False
+
+
 def is_important(league_name: Optional[str], home_name: Optional[str], away_name: Optional[str],
                  league_id: Optional[int] = None) -> bool:
-    """الماتش مهم لو: الدوري/البطولة مهمة، أو فيه فريق كبير. غير كده ميتنشرش تلقائي."""
+    """الماتش مهم لو: الدوري/البطولة مهمة، أو فيه فريق كبير. غير كده ميتنشرش تلقائي.
+
+    بطولات الناشئين/النساء/الاحتياطي مستثناة: فريق ناشئين لفريق كبير مش "فريق كبير".
+    """
+    big = (is_big_team(home_name) and not is_age_or_women(home_name)) or \
+          (is_big_team(away_name) and not is_age_or_women(away_name))
+    if is_age_or_women(league_name):
+        return big
     if is_major(league_name, league_id):
         return True
-    return is_big_team(home_name) or is_big_team(away_name)
+    return big
