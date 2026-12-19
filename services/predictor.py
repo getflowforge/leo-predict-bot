@@ -72,13 +72,11 @@ def data_span(league_id: int) -> Dict[str, Any]:
 
 def fetch_today_from_api(date_str: str) -> int:
     """جلب مباريات يوم معيّن من API-Football (متاح على الباقة المجانية عبر تاريخ اليوم)."""
-    try:
-        items = api_football.fixtures_for_date(date_str)
-    except Exception as exc:
-        store.log("error", f"جلب مباريات {date_str} فشل: {exc}", "predictor")
-        return 0
-    n = api_football.store_fixtures(items)
-    store.log("info", f"جلب {n} مباراة ليوم {date_str} من API-Football", "predictor")
+    from data import fixture_source
+
+    n, source, note = fixture_source.fetch_and_store(date_str)
+    if n:
+        store.log("info", f"جلب {n} مباراة ليوم {date_str} من {fixture_source.describe(source)}", "predictor")
     return n
 
 

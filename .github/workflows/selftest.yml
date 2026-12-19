@@ -20,6 +20,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           TENNIS_API_KEY: ${{ secrets.TENNIS_API_KEY }}
           DATABASE_PATH: data/leo.db
         run: python selftest.py

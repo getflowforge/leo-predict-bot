@@ -40,9 +40,12 @@ def main() -> int:
     except Exception as exc:
         print("state import failed:", exc)
 
-    items = api_football.fixtures_for_date(day)
-    stored = api_football.store_fixtures(items)
-    print(f"FIXTURES day={day} fetched={len(items)} stored={stored}")
+    # المصدر: API-Football الأول، ولو رفض/وقف بنجيب من openfootball (بديل مجاني)
+    from data import fixture_source
+
+    stored, source, note = fixture_source.fetch_and_store(day)
+    print(f"FIXTURES day={day} source={source or 'none'} stored={stored}" + (f" note={note}" if note else ""))
+    print(f"SOURCE day={day} {fixture_source.describe(source)}")
 
     # توقعات من النماذج المتاحة (الدوريات اللي عندنا لها تاريخ)
     try:

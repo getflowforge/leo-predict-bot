@@ -27,6 +27,8 @@ ADMIN_IDS = [int(x) for x in _env("ADMIN_IDS", "").replace(" ", "").split(",") i
 API_FOOTBALL_KEY = _env("API_FOOTBALL_KEY")
 API_FOOTBALL_HOST = _env("API_FOOTBALL_HOST", "https://v3.football.api-sports.io")
 TENNIS_API_KEY = _env("TENNIS_API_KEY")
+# مصدر بديل للماتشات (football-data.org) — مجاني، بيشتغل بس لو API-Football رفض
+FOOTBALL_DATA_KEY = _env("FOOTBALL_DATA_KEY")
 TENNIS_API_HOST = _env("TENNIS_API_HOST", "https://api.tennisapi.dev/v1")
 
 # --- قاعدة البيانات ---

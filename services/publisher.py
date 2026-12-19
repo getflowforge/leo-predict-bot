@@ -36,16 +36,24 @@ _AR_MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل"
 
 
 def _kickoff_text(iso: Optional[str]) -> str:
-    """تاريخ ووقت المباراة بتوقيت القاهرة وبشكل عربي مقروء."""
+    """تاريخ ووقت المباراة بتوقيت القاهرة وبشكل عربي مقروء.
+
+    لو المصدر مش عارف وقت المباراة (زي المصدر البديل openfootball) بنكتب التاريخ
+    بس من غير ساعة — ممنوع نطلع ساعة مخترعة.
+    """
     if not iso:
         return ""
     try:
-        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
         # ٢٤ ساعة بأرقام عربية (19:30) — قرار المستخدم
         def _ar_num(v, width=2):
             return "".join("٠١٢٣٤٥٦٧٨٩"[int(c)] for c in str(v).zfill(width))
 
-        return f"{_ar_num(dt.day)} {_AR_MONTHS[dt.month]} {_ar_num(dt.year, 4)} · {_ar_num(dt.hour)}:{_ar_num(dt.minute)}"
+        raw = str(iso)
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(config.TZ)
+        date_part = f"{_ar_num(dt.day)} {_AR_MONTHS[dt.month]} {_ar_num(dt.year, 4)}"
+        if "T" not in raw:
+            return date_part
+        return f"{date_part} · {_ar_num(dt.hour)}:{_ar_num(dt.minute)}"
     except Exception:
         return iso[:16].replace("T", " ")
 

@@ -50,13 +50,10 @@ def main() -> int:
         print("today loaded:", loaded)
 
     # نجيب ماتشات اليوم مرة واحدة عشان نعرف league_id بتاع كل ماتش
-    try:
-        from data import api_football
+    from data import fixture_source
 
-        items = api_football.fixtures_for_date(day)
-        print("FIXTURES", len(items), api_football.store_fixtures(items))
-    except Exception as exc:
-        print("fixtures fetch failed:", exc)
+    stored, source, note = fixture_source.fetch_and_store(day)
+    print("FIXTURES", day, source or "none", stored, note)
 
     todo = []
     for pred in store.predictions_by_status(None, limit=3000):
