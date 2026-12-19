@@ -10,14 +10,11 @@ import os
 import random
 from typing import Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from cards.render import (GOLD, GOLD_DARK, GOLD_LIGHT, TEXT, _badge, _font,
-                          _fit_font, _gold_gradient, _rounded_rect, ar,
-                          draw_text)
-from cards.render_stadium import (_badge_halo, _bar, _fit, _glow, _gold_ring,
-                                  _gold_text, _hex_frame, _metal_gradient,
-                                  _plate, _text_w)
+from cards.render import (GOLD, GOLD_DARK, GOLD_LIGHT, TEXT, _HAS_RAQM, _badge,
+                          _draw_text, _font, _fit_font, _gold_gradient,
+                          _rounded_rect, ar, draw_text)
 
 W, H = 1080, 1350
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +22,174 @@ REFERENCE = os.path.join(HERE, "assets", "reference_base.jpg")
 
 # حدود المنطقة المتغيّرة اللي بتتمسح من المرجع
 COVER = (52, 180, 1032, 1182)
+
+# ---- helpers منقولة حرفيًا من render_stadium (الكارت بقى ملف مستقل) ----
+_METAL_STOPS = [(0.00, (247, 231, 161)), (0.30, (219, 180, 76)), (0.55, (201, 162, 39)),
+                (0.80, (140, 107, 20)), (1.00, (96, 72, 12))]
+_METAL_RAMP = None
+_MEASURE = ImageDraw.Draw(Image.new("L", (8, 8)))
+
+
+def _metal_ramp():
+    global _METAL_RAMP
+    if _METAL_RAMP is not None:
+        return _METAL_RAMP
+    ramp = []
+    for i in range(256):
+        t = i / 255.0
+        for (a, ca), (b, cb) in zip(_METAL_STOPS, _METAL_STOPS[1:]):
+            if a <= t <= b:
+                f = (t - a) / max(b - a, 1e-6)
+                ramp.append(tuple(int(ca[k] + (cb[k] - ca[k]) * f) for k in range(3)))
+                break
+        else:
+            ramp.append(_METAL_STOPS[-1][1])
+    _METAL_RAMP = ramp
+    return ramp
+
+
+def _metal_gradient(size: Tuple[int, int], horizontal: bool = False) -> Image.Image:
+    """تدرج ذهبي معدني لامع."""
+    w, h = max(size[0], 1), max(size[1], 1)
+    ramp = _metal_ramp()
+    if horizontal:
+        strip = Image.new("RGB", (w, 1))
+        for x in range(w):
+            strip.putpixel((x, 0), ramp[int((x / max(w - 1, 1)) * 255)])
+        return strip.resize((w, h), Image.NEAREST)
+    strip = Image.new("RGB", (1, h))
+    for y in range(h):
+        strip.putpixel((0, y), ramp[int((y / max(h - 1, 1)) * 255)])
+    return strip.resize((w, h), Image.NEAREST)
+
+
+def _gold_text(img: Image.Image, xy, text, font, anchor="la", target_w: Optional[int] = None,
+               gloss: bool = True):
+    """نص بتدرج دهبي لامع + لمعة بيضاء خفيفة على أعلى الحروف."""
+    mask = Image.new("L", img.size, 0)
+    _draw_text(ImageDraw.Draw(mask), xy, text, font, 255, anchor)
+    bbox = mask.getbbox()
+    if not bbox:
+        return
+    x0, y0, x1, y1 = bbox
+    w, h = x1 - x0, y1 - y0
+    if target_w and w > 0 and abs(target_w - w) > 2:
+        crop = mask.crop(bbox).resize((int(target_w), h), Image.LANCZOS)
+        mask = Image.new("L", img.size, 0)
+        mask.paste(crop, (x0, y0))
+        w = int(target_w)
+    grad = _metal_gradient((w, h))
+    layer = Image.new("RGB", img.size, (0, 0, 0))
+    layer.paste(grad, (x0, y0))
+    img.paste(layer, (0, 0), mask)
+    if gloss and h > 20:
+        gl = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(gl).rectangle([0, int(h * 0.06), w, int(h * 0.36)], fill=165)
+        gl = gl.filter(ImageFilter.GaussianBlur(max(2, h // 28)))
+        gl = ImageChops.multiply(gl, mask.crop((x0, y0, x0 + w, y0 + h)))
+        img.paste(Image.new("RGB", (w, h), (255, 252, 234)), (x0, y0), gl)
+
+
+# ---------------------------------------------------------------- helpers
+
+_MEASURE = ImageDraw.Draw(Image.new("L", (8, 8)))
+
+
+def _text_w(text, font, direction="rtl"):
+    """عرض النص الفعلي بنفس اتجاه الرسم (مش getbbox اللي بيتجاهل التشكيل والاتجاه)."""
+    kw = {"font": font}
+    if _HAS_RAQM:
+        kw["direction"] = direction
+        kw["language"] = "ar"
+    try:
+        return _MEASURE.textlength(text, **kw)
+    except TypeError:
+        return _MEASURE.textlength(text, font=font)
+
+
+def _fit(text, name, max_size, min_size, max_width, direction="rtl"):
+    """يختار أكبر حجم خط يخلي عرض النص الفعلي داخل العرض المتاح."""
+    size = max_size
+    while size > min_size:
+        f = _font(name, size)
+        if _text_w(text, f, direction) <= max_width:
+            return f
+        size -= 2
+    return _font(name, min_size)
+
+
+def _hex_frame(d: ImageDraw.ImageDraw, cx: int, cy: int, w: int, h: int,
+               fill=(14, 13, 10), outline=GOLD, width: int = 4):
+    """إطار سداسي دهبي."""
+    hw, hh = w // 2, h // 2
+    notch = int(h * 0.42)
+    pts = [(cx - hw + notch, cy - hh), (cx + hw - notch, cy - hh), (cx + hw, cy),
+           (cx + hw - notch, cy + hh), (cx - hw + notch, cy + hh), (cx - hw, cy)]
+    d.polygon(pts, fill=fill, outline=outline, width=width)
+    # خط داخلي رفيع
+    inner = [(x + (cx - x) * 0.06, y + (cy - y) * 0.10) for x, y in pts]
+    d.polygon(inner, outline=(190, 150, 60), width=1)
+
+
+def _glow(img: Image.Image, cx: int, cy: int, r: int, color=(255, 210, 120), strength: int = 90):
+    """هالة ضوء حوالين عنصر."""
+    layer = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(layer).ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
+    layer = layer.filter(ImageFilter.GaussianBlur(max(r // 2, 8)))
+    layer = layer.point(lambda v: int(v * strength / 255))
+    return ImageChops.add(img, layer)
+
+
+def _gold_ring(img: Image.Image, cx: int, cy: int, r: int, width: int = 6):
+    """دايرة «ضد»: قرص غامق صلب + حد دهبي حاد + حد داخلي رفيع."""
+    d = ImageDraw.Draw(img)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(11, 10, 8))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=GOLD, width=width)
+    d.ellipse([cx - r + width + 4, cy - r + width + 4, cx + r - width - 4, cy + r - width - 4],
+              outline=(186, 150, 62), width=2)
+
+
+def _badge_halo(img: Image.Image, cx: int, cy: int, r: int, strength: int = 78) -> Image.Image:
+    """هالة دهبية خفيفة ورا شعار الفريق."""
+    layer = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(layer).ellipse([cx - r, cy - r, cx + r, cy + r], fill=(150, 112, 42))
+    layer = layer.filter(ImageFilter.GaussianBlur(max(r // 2, 20)))
+    layer = layer.point(lambda v: int(v * strength / 255))
+    return ImageChops.add(img, layer)
+
+
+def _plate(d: ImageDraw.ImageDraw, cx: int, cy: int, w: int, h: int, text: str, font, color=GOLD_LIGHT):
+    _rounded_rect(d, [cx - w // 2, cy - h // 2, cx + w // 2, cy + h // 2], h // 2,
+                  fill=(16, 15, 11), outline=GOLD_DARK, width=2)
+    draw_text(d, (cx, cy), text, font, color, anchor="mm")
+
+
+def _bar(img: Image.Image, d: ImageDraw.ImageDraw, x0: int, x1: int, y: int, p: float):
+    """بار دهبي بتوهج."""
+    h = 20
+    _rounded_rect(d, [x0, y, x1, y + h], h // 2, fill=(28, 26, 22), outline=(88, 86, 82), width=1)
+    fw = int((x1 - x0) * max(min(p, 1.0), 0.0))
+    if fw > 26:
+        grad = _metal_gradient((fw, h)).convert("RGBA")
+        mask = Image.new("L", (fw, h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, fw, h], radius=h // 2, fill=255)
+        # توهج تحت البار
+        glow = Image.new("RGB", (W, H), (0, 0, 0))
+        ImageDraw.Draw(glow).rounded_rectangle([x0, y - 6, x0 + fw, y + h + 6], radius=h,
+                                               fill=(120, 92, 30))
+        glow = glow.filter(ImageFilter.GaussianBlur(14))
+        base = ImageChops.add(img, glow)
+        img.paste(base)
+        img.paste(grad, (x0, y), mask)
+        # خط لمعة أبيض رفيع فوق البار
+        gl = Image.new("L", (fw, h), 0)
+        ImageDraw.Draw(gl).rounded_rectangle([3, 2, fw - 3, int(h * 0.44)], radius=h // 3, fill=180)
+        gl = gl.filter(ImageFilter.GaussianBlur(1))
+        img.paste(Image.new("RGB", (fw, h), (255, 251, 232)), (x0, y), gl)
+
+
+# ---------------------------------------------------------------- card
+
 
 # أماكن العناصر مقيّسة من المرجع (1080×1350)
 LEAGUE_CY = 245

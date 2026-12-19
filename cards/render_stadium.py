@@ -15,9 +15,16 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from cards.render import (
     BG, GOLD, GOLD_DARK, GOLD_LIGHT, H, MUTED, TEXT, W, _HAS_RAQM, _draw_text,
-    _badge, _fit_font, _font, _gold_gradient, _logo, _rounded_rect, _strip_emoji,
+    _badge, _fit_font, _font, _gold_gradient, _logo, _rounded_rect,
     ar, draw_gold_text, draw_text, draw_text_ltr,
 )
+
+try:  # _strip_emoji موجودة في النسخ الأحدث من cards.render بس
+    from cards.render import _strip_emoji
+except ImportError:
+    def _strip_emoji(text):
+        return text or ""
+
 
 _BG_CACHE: dict = {"img": None}
 BG_SEED = 20261219
