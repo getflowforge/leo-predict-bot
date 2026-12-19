@@ -111,6 +111,25 @@ def ensure_league_model(league_id: int, league_name: str = "") -> Optional[Model
     return None
 
 
+_POOLED: Dict[str, Any] = {}
+
+
+def pooled_model():
+    """نموذج مجمّع من كل الدوريات المخزنة — fallback للدوريات اللي مالهاش تاريخ كفاية."""
+    if _POOLED.get("model"):
+        return _POOLED["model"]
+    matches = []
+    for lid in LEAGUES:
+        rows = store.fixtures_for_league(lid)
+        matches += [m for m in (_to_match(r) for r in rows) if m]
+    if len(matches) < MIN_HISTORY:
+        return None
+    model = fit_model(matches)
+    if model:
+        _POOLED["model"] = model
+    return model
+
+
 def build_for_date(date_str: str) -> Dict[str, Any]:
     """يبني توقعات كل مباريات يوم معين من المباريات المخزنة.
 
@@ -138,9 +157,13 @@ def build_for_date(date_str: str) -> Dict[str, Any]:
         if fx.get("sport") != "football":
             continue
         league_id = fx.get("league_id")
+        low_confidence = False
         model = league_model(int(league_id)) if league_id else None
         if not model and league_id:
             model = ensure_league_model(int(league_id), fx.get("league_name") or "")
+        if not model:
+            model = pooled_model()
+            low_confidence = True
         if not model:
             skipped += 1
             continue
@@ -174,7 +197,8 @@ def build_for_date(date_str: str) -> Dict[str, Any]:
                 "pick": pick,
                 "pick_confidence": probs[pick],
                 "model_matches": model.n_matches,
-                "data_note": f"نموذج على {model.n_matches} مباراة حقيقية",
+                "data_note": ("تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)"
+                              if low_confidence else f"نموذج على {model.n_matches} مباراة حقيقية"),
                 "status": "draft",
             }
         )

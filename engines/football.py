@@ -171,12 +171,11 @@ def fit_model(
 
 
 def _lambdas(params: ModelParams, home_id: int, away_id: int) -> Tuple[float, float]:
-    a_h = params.attack.get(home_id)
-    d_h = params.defense.get(home_id)
-    a_a = params.attack.get(away_id)
-    d_a = params.defense.get(away_id)
-    if None in (a_h, d_h, a_a, d_a):
-        return 0.0, 0.0
+    # فريق مش موجود في النموذج = متوسط الدوري (1.0) بدل ما نرفض التوقع بالكامل.
+    a_h = params.attack.get(home_id, 1.0)
+    d_h = params.defense.get(home_id, 1.0)
+    a_a = params.attack.get(away_id, 1.0)
+    d_a = params.defense.get(away_id, 1.0)
     lam_h = params.mu * params.home_adv * a_h * d_a
     lam_a = params.mu * a_a * d_h
     return max(lam_h, 0.02), max(lam_a, 0.02)
