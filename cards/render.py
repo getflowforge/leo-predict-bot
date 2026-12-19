@@ -272,6 +272,26 @@ def _corner_logo(img) -> bool:
     return True
 
 
+_CONF_STYLES = {
+    "high": ((38, 30, 8), (212, 175, 55), (255, 224, 140)),
+    "mid": ((26, 26, 30), (120, 108, 70), (214, 206, 182)),
+    "low": ((22, 22, 25), (84, 84, 92), (166, 168, 176)),
+}
+
+
+def _confidence_chip(draw, cx: int, cy: int, label: str, tier: str = "mid") -> None:
+    """شيب درجة الثقة — لونه بيقول الثقة: دهبي = عالية، رمادي = منخفضة."""
+    fill, outline, txt = _CONF_STYLES.get(tier or "mid", _CONF_STYLES["mid"])
+    text = ar(label)
+    f = _fit_font(text, "Tajawal-Bold.ttf", 26, 17, 540)
+    bb = f.getbbox(text)
+    tw = bb[2] - bb[0]
+    h = 40
+    _rounded_rect(draw, [cx - tw // 2 - 28, cy - h // 2, cx + tw // 2 + 28, cy + h // 2],
+                  20, fill=fill, outline=outline, width=2)
+    draw_text(draw, (cx, cy), text, f, txt, anchor="mm")
+
+
 def render_football_card(
     *,
     league_name: str,
@@ -285,6 +305,7 @@ def render_football_card(
     away_badge: Optional[bytes] = None,
     data_note: str = "",
     confidence_label: str = "",
+    confidence_tier: str = "",
     promo_text: str = "",
     no_stats: bool = False,
 ) -> bytes:
@@ -322,7 +343,11 @@ def render_football_card(
     draw_text(d, (W // 2, 278), ar(league_name), lf, GOLD_LIGHT, anchor="mm")
 
     # وقت المباراة
-    draw_text(d, (W // 2, 352), kickoff_text, _font("Tajawal-Medium.ttf", 30), MUTED, anchor="ma")
+    draw_text(d, (W // 2, 344), kickoff_text, _font("Tajawal-Medium.ttf", 30), MUTED, anchor="ma")
+
+    # درجة الثقة — ظاهرة على الكارت عشان محدش ياخد توقع ضعيف كأنه مؤكد
+    if confidence_label:
+        _confidence_chip(d, W // 2, 410, confidence_label, confidence_tier)
 
     # الفريقان (الأرض شمال)
     badge_size = 168
