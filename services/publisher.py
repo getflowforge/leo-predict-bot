@@ -283,13 +283,20 @@ def build_card(pred: Dict[str, Any]) -> str:
             promo_text=promo_text,
             no_stats=_no_stats(pred),
         )
-        # الكارت على قالب المرجع (المعتمد) — وأي خطأ بيرجع للستايل القديم بدل ما الكارت يفشل
+        # الكارت على قالب مينا الجديد (render_template_v3) — وأي خطأ بيرجع للقالب
+        # المعتمد القديم (render_template) وبعده للستايل القديم، بدل ما الكارت يفشل.
+        # شريط البونص تحت بيفضل فاضي لحد ما مينا يدي كود ورقم بونص معتمدين.
         try:
-            from cards.render_template import render_template_card
+            from cards.render_template_v3 import render_template_v3_card
 
-            png = render_template_card(**card_kwargs)
+            png = render_template_v3_card(**{**card_kwargs, "promo_text": ""})
         except Exception:
-            png = render_football_card(**card_kwargs)
+            try:
+                from cards.render_template import render_template_card
+
+                png = render_template_card(**card_kwargs)
+            except Exception:
+                png = render_football_card(**card_kwargs)
     with open(path, "wb") as fh:
         fh.write(png)
     return path

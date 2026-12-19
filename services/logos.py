@@ -19,6 +19,8 @@ import config
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_BADGE_DIR = os.path.join(REPO_ROOT, "assets", "badges")
+# شعارات بدقة عالية (٩٦٠px) — بتتستخدم الأول عشان الكارت يطلع حاد مش مبلول
+REPO_CREST_DIR = os.path.join(REPO_ROOT, "assets", "crests")
 CACHE_BADGE_DIR = os.path.join(config.BASE_DIR, "data", "badges")
 os.makedirs(CACHE_BADGE_DIR, exist_ok=True)
 
@@ -46,6 +48,11 @@ def football_logo(team_id: Optional[str]) -> Optional[bytes]:
     team_id = str(team_id).strip()
     if not team_id.isdigit():
         return None
+
+    # 0) شعار عالي الدقة محفوظ في الريبو
+    hd = _read_bytes(os.path.join(REPO_CREST_DIR, f"{team_id}.png"))
+    if hd:
+        return hd
 
     # 1) ملفات الريبو (متحفوظة ومضمونة في Actions)
     for name in _names("football", team_id):
