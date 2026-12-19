@@ -25,6 +25,14 @@ def main() -> int:
     day = args.day
 
     store.init_db()
+    # استيراد تاريخ الدوريات من ملفات الريبو (2022–2024) — من غير أي طلب API.
+    # من غير دي النموذج مش بيلاقي ٦٠ ماتش للدوري فيمتنع، والكروت بتطلع بدون نسب.
+    try:
+        from bootstrap import bootstrap
+
+        print("BOOTSTRAP", bootstrap())
+    except Exception as exc:
+        print("bootstrap failed:", exc)
     try:
         from services import state_db
 

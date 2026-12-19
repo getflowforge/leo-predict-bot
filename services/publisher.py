@@ -221,6 +221,10 @@ def publish(pred_id: int, chat_id: Optional[str] = None, auto: bool = False) -> 
         store.set_prediction_status(pred_id, "skipped")
         return {"ok": False, "error": "شعار فريق ناقص — الكارت مش هينشر"}
 
+    if _no_stats(pred):
+        # قرار المستخدم: الكارت من غير نسب مينشرش — الفاضي أسوأ من مفيش كارت.
+        return {"ok": False, "error": "كارت بدون نسب — مش هينشر"}
+
     if store.is_published(pred.get("fixture_id") or ""):
         store.set_prediction_status(pred_id, "published")
         return {"ok": False, "error": "already published (database)", "already_published": True}
@@ -399,7 +403,7 @@ def next_due() -> Optional[Dict[str, Any]]:
             continue
         if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
             continue
-        if not (_has_enough_data(pred) or _no_stats(pred)):
+        if not _has_enough_data(pred):
             continue
         # فلتر المستخدم: الماتشات المهمة بس هي اللي تتنشر تلقائي
         if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
@@ -500,7 +504,7 @@ def due_candidates(limit: int = 10) -> list:
             continue
         if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
             continue
-        if not (_has_enough_data(pred) or _no_stats(pred)):
+        if not _has_enough_data(pred):
             continue
         if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
             continue

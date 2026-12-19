@@ -16,6 +16,12 @@ from services import predictor, publisher  # noqa: E402
 def main() -> int:
     store.init_db()
     try:
+        from bootstrap import bootstrap
+
+        print("BOOTSTRAP", bootstrap())
+    except Exception as exc:
+        print("bootstrap failed:", exc)
+    try:
         from services import state_db
 
         n = state_db.import_state()
