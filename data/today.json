@@ -1,6 +1,6 @@
 {
  "date": "2026-12-19",
- "updated_at": "2026-12-19T11:24:31.024460+00:00",
+ "updated_at": "2026-12-19T11:24:33.414601+00:00",
  "predictions": [
   {
    "fixture_id": "football:1650032",
@@ -700,7 +700,7 @@
    "pick_confidence": 0.4057495314399782,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1578429",
@@ -3560,7 +3560,7 @@
    "pick_confidence": 0.4057495314399782,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1617735",
@@ -11620,7 +11620,7 @@
    "pick_confidence": 0.4057495314399782,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1659785",
@@ -11640,7 +11640,7 @@
    "pick_confidence": 0.4057495314399782,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1607747",
@@ -12640,7 +12640,7 @@
    "pick_confidence": 0.4057495314399782,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:1634503",
