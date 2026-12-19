@@ -95,54 +95,63 @@ def _erase_soft(img: Image.Image, box, gap: int = 3, feather: int = 10):
 
 
 def _erase_gap(img: Image.Image, box, src_x: int, feather: int = 12):
-    """مسح سطر الوصف: قطعة من نفس الصف (نفس حجم الحبيبات) مع ضبط سطوع كل سطر على حيطة المكان."""
-    import numpy as np
+    """مسح سطر الوصف: قطعة من نفس الصف (نفس حجم الحبيبات) مع ضبط سطوع كل سطر على حيطة المكان.
+
+    من غير numpy: بنحسب سطوع كل سطر لوحده وبننعّم منحنى السطوع، فالخياطة متبانش.
+    """
+    from PIL import ImageStat
+
     x0, y0, x1, y1 = [_x(box[0]), _y(box[1]), _x(box[2]), _y(box[3])]
     w, h = x1 - x0, y1 - y0
     sx = _x(src_x)
     patch = img.crop((sx, y0, sx + w, y1))
-    pa = np.asarray(patch.convert("L")).astype(float)
-    la = np.asarray(img.crop((x0 - 16, y0, x0 - 2, y1)).convert("L")).astype(float)
-    ra = np.asarray(img.crop((x1 + 2, y0, x1 + 16, y1)).convert("L")).astype(float)
-    ref = (la.mean(axis=1) + ra.mean(axis=1)) / 2.0
-    cur = np.maximum(pa.mean(axis=1), 1.0)
-    gains = np.clip(ref / cur, 0.35, 2.2)
-    k = np.ones(9) / 9.0
-    gains = np.convolve(np.pad(gains, 4, mode="edge"), k, mode="valid")
-    out = np.clip(pa * gains[:, None], 0, 255).astype("uint8")
-    tint = np.asarray(patch).astype(float)
-    ratio = (out.astype(float) / np.maximum(pa, 1.0))[:, :, None]
-    rgb = np.clip(tint * ratio, 0, 255).astype("uint8")
-    patch = Image.fromarray(rgb)
+    left = img.crop((x0 - 16, y0, x0 - 2, y1))
+    right = img.crop((x1 + 2, y0, x1 + 16, y1))
+    gains = []
+    for row in range(h):
+        ref = (ImageStat.Stat(left.crop((0, row, left.width, row + 1))).mean[0]
+               + ImageStat.Stat(right.crop((0, row, right.width, row + 1))).mean[0]) / 2.0
+        cur = max(ImageStat.Stat(patch.crop((0, row, w, row + 1))).mean[0], 1.0)
+        gains.append(min(max(ref / cur, 0.35), 2.2))
+    smooth = []
+    for i in range(h):
+        window = gains[max(0, i - 4): min(h, i + 5)]
+        smooth.append(sum(window) / len(window))
+    out = Image.new("RGB", (w, h))
+    for row in range(h):
+        g = smooth[row]
+        lut = [min(255, max(0, int(v * g))) for v in range(256)] * 3
+        out.paste(patch.crop((0, row, w, row + 1)).point(lut), (0, row))
     mask = Image.new("L", (w, h), 255).filter(ImageFilter.GaussianBlur(feather))
-    img.paste(patch, (x0, y0), mask)
+    img.paste(out, (x0, y0), mask)
 
 
 def _lift_dark(logo: Image.Image) -> Image.Image:
     """يرفع سطوع الشعار الغامق بس (مع الحفاظ على ألوانه ونفس الشفافية).
 
     الشعارات الفاتحة بتفضل زي ما هي بالبكسل — الرفع بيحصل للغامق فقط.
+    من غير numpy: إحصاء على البكسلات غير الشفافة + جدول تحويل لوني.
     """
-    import numpy as np
+    from PIL import ImageStat
 
-    a = np.asarray(logo).astype(float)
-    if a.ndim != 3 or a.shape[2] != 4:
+    if logo.mode != "RGBA":
+        logo = logo.convert("RGBA")
+    mask = logo.getchannel("A").point(lambda v: 255 if v > 128 else 0)
+    if not mask.getbbox():
         return logo
-    solid = a[:, :, 3] > 128
-    if not solid.any():
-        return logo
-    rgb = a[:, :, :3]
-    mean = float(rgb[solid].mean())
+    rgb = logo.convert("RGB")
+    mean = sum(ImageStat.Stat(rgb, mask).mean) / 3.0
     if mean >= DARK_CREST_MEAN:
         return logo
-    # رفع خفيف للظلال الأول، وبعده كسب لوني بيحافظ على نسبة القنوات (نفس الدرجة)
-    lifted = 255.0 * np.power(np.clip(rgb, 0, 255) / 255.0, 0.82)
-    mean2 = float(lifted[solid].mean())
+    gamma_lut = [int(round(255.0 * ((i / 255.0) ** 0.82))) for i in range(256)]
+    lifted = rgb.point(gamma_lut * 3)
+    mean2 = sum(ImageStat.Stat(lifted, mask).mean) / 3.0
     gain = min(DARK_CREST_MAX_GAIN, DARK_CREST_TARGET / max(mean2, 1.0))
-    lifted = np.clip(lifted * gain, 0, 255)
-    out = a.copy()
-    out[:, :, :3] = lifted
-    return Image.fromarray(out.astype("uint8"), "RGBA")
+    gain_lut = [min(255, int(round(i * gain))) for i in range(256)]
+    lifted = lifted.point(gain_lut * 3)
+    out = lifted.convert("RGBA")
+    out.putalpha(logo.getchannel("A"))
+    return out
 
 
 def _crest(img: Image.Image, data: Optional[bytes], center, box: int) -> bool:

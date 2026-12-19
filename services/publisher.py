@@ -298,12 +298,15 @@ def build_card(pred: Dict[str, Any]) -> str:
             from cards.render_template_v3 import render_template_v3_card
 
             png = render_template_v3_card(**card_kwargs)
-        except Exception:
+        except Exception as exc:
+            # رجوع صامت ممنوع: لازم يبان في اللوج إن القالب الجديد فشل وليه
+            store.log("error", f"render_template_v3 فشل ({type(exc).__name__}: {exc}) — رجوع للقالب القديم", "cards")
             try:
                 from cards.render_template import render_template_card
 
                 png = render_template_card(**card_kwargs)
-            except Exception:
+            except Exception as exc2:
+                store.log("error", f"render_template فشل ({type(exc2).__name__}: {exc2}) — رجوع للستايل القديم", "cards")
                 png = render_football_card(**card_kwargs)
     with open(path, "wb") as fh:
         fh.write(png)
