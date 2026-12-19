@@ -199,14 +199,18 @@ def build_card(pred: Dict[str, Any]) -> str:
     return path
 
 
-def publish(pred_id: int, chat_id: Optional[str] = None) -> Dict[str, Any]:
-    """ينشر توقع واحد بعد التأكد من الحالة والإعدادات."""
+def publish(pred_id: int, chat_id: Optional[str] = None, auto: bool = False) -> Dict[str, Any]:
+    """ينشر توقع واحد بعد التأكد من الحالة والإعدادات.
+
+    auto=True: دورة النشر التلقائي (قرار المستخدم: الكروت المهمة تتنشر قبل الماتش بساعتين
+    من غير مراجعة يدوية) — فبتتخطى شرط المراجعة بس، وكل الفحوص التانية زي ما هي.
+    """
     pred = store.get_prediction(pred_id)
     if not pred:
         return {"ok": False, "error": "التوقع غير موجود"}
     if store.get_setting("publish_enabled", "0") != "1":
         return {"ok": False, "error": "النشر متوقف من لوحة التحكم"}
-    if store.get_setting("review_required", "1") == "1" and pred["status"] not in ("approved",):
+    if (not auto) and store.get_setting("review_required", "1") == "1" and pred["status"] not in ("approved",):
         return {"ok": False, "error": "التوقع محتاج موافقة قبل النشر (المراجعة مطلوبة)"}
 
     target = chat_id or config.CHANNEL_ID
@@ -260,7 +264,7 @@ def publish_pending(chat_id: Optional[str] = None) -> Dict[str, Any]:
     sent, failed = 0, []
     for pred in pending:
         try:
-            res = publish(pred["id"], chat_id=chat_id)
+            res = publish(pred["id"], chat_id=chat_id, auto=True)
             if res.get("ok"):
                 sent += 1
             else:
@@ -395,7 +399,7 @@ def next_due() -> Optional[Dict[str, Any]]:
             continue
         if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
             continue
-        if not _has_enough_data(pred):
+        if not (_has_enough_data(pred) or _no_stats(pred)):
             continue
         # فلتر المستخدم: الماتشات المهمة بس هي اللي تتنشر تلقائي
         if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
@@ -428,7 +432,7 @@ def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
         pred = next_due()
         if not pred:
             break
-        res = publish(pred["id"], chat_id=chat_id)
+        res = publish(pred["id"], chat_id=chat_id, auto=True)
         store.log("info", f"نشر تلقائي #{pred['id']} ({pred.get('home_name')} × {pred.get('away_name')}): {res}", "publisher")
         if not res.get("ok"):
             break
@@ -437,3 +441,82 @@ def auto_publish_due(chat_id: Optional[str] = None) -> Dict[str, Any]:
     if not sent_now:
         return {"ok": True, "skipped": "مفيش ماتش مستحق النشر", "sent_today": sent_today}
     return {"ok": True, "sent_now": sent_now, "last": last, "sent_today": sent_today + sent_now}
+
+
+def today_summary() -> Dict[str, Any]:
+    """ملخص ماتشات النهاردة المهمة من قاعدة التوقعات (للدياج والتقرير اليومي)."""
+    today = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    rows = []
+    for pred in store.predictions_by_status(None, limit=5000):
+        try:
+            kickoff = datetime.fromisoformat(str(pred.get("kickoff")).replace("Z", "+00:00"))
+        except Exception:
+            continue
+        if kickoff.tzinfo is None:
+            kickoff = kickoff.replace(tzinfo=timezone.utc)
+        if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
+            continue
+        if str(pred.get("sport") or "") != "football":
+            continue
+        if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
+            continue
+        rows.append({
+            "id": pred["id"],
+            "league": pred.get("league_name"),
+            "match": f"{pred.get('home_name')} × {pred.get('away_name')}",
+            "kickoff": kickoff.astimezone(config.TZ).strftime("%H:%M"),
+            "no_stats": _no_stats(pred),
+            "badges": bool(has_badges(pred)),
+            "status": pred.get("status"),
+        })
+    rows.sort(key=lambda r: r["kickoff"])
+    return {
+        "date": today,
+        "important": len(rows),
+        "with_numbers": sum(1 for r in rows if not r["no_stats"]),
+        "no_stats": sum(1 for r in rows if r["no_stats"]),
+        "with_badges": sum(1 for r in rows if r["badges"]),
+        "published": sum(1 for r in rows if r["status"] == "published"),
+        "first": rows[:8],
+    }
+
+
+def due_candidates(limit: int = 10) -> list:
+    """قائمة الماتشات المستحقة دلوقتي (نفس فلاتر next_due) — للتشخيص بدون نشر."""
+    now = datetime.now(timezone.utc)
+    horizon = now + timedelta(hours=PUBLISH_LEAD_HOURS)
+    today = datetime.now(config.TZ).strftime("%Y-%m-%d")
+    out = []
+    for pred in store.predictions_by_status(None, limit=2000):
+        if (pred.get("status") or "") in ("published", "skipped"):
+            continue
+        try:
+            kickoff = datetime.fromisoformat(str(pred.get("kickoff")).replace("Z", "+00:00"))
+        except Exception:
+            continue
+        if kickoff.tzinfo is None:
+            kickoff = kickoff.replace(tzinfo=timezone.utc)
+        if not (now < kickoff <= horizon):
+            continue
+        if kickoff.astimezone(config.TZ).strftime("%Y-%m-%d") != today:
+            continue
+        if not (_has_enough_data(pred) or _no_stats(pred)):
+            continue
+        if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
+            continue
+        badges = has_badges(pred)
+        try:
+            already = store.is_published(pred["fixture_id"])
+        except Exception:
+            already = False
+        out.append({
+            "id": pred["id"],
+            "match": f"{pred.get('home_name')} × {pred.get('away_name')}",
+            "league": pred.get("league_name"),
+            "kickoff": kickoff.astimezone(config.TZ).strftime("%H:%M"),
+            "no_stats": _no_stats(pred),
+            "badges": bool(badges),
+            "already_published": bool(already),
+        })
+    out.sort(key=lambda x: x["kickoff"])
+    return out[:limit]

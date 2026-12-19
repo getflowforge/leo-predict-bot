@@ -70,6 +70,25 @@ def main() -> int:
             print("save failed", fx["id"], exc)
     print(f"IMPORTANT_MATCHES {important} NEW_NO_STATS {added}")
 
+    # حفظ كل توقعات اليوم (بالأرقام والبدون أرقام) في data/today.json عشان دورات النشر
+    # التلقائي تلاقيها من غير أي طلب API إضافي.
+    try:
+        predictor._save_today_to_repo(day)
+        from services import repo_state
+
+        cached = (repo_state.read_json(predictor.TODAY_CACHE) or {}).get("predictions") or []
+        print(f"TODAY_CACHE_SAVED {len(cached)}")
+    except Exception as exc:
+        print("today cache save failed:", exc)
+
+    # حفظ الحالة في الريبو (سجل النشر + التوقعات) — من غير كده السجل بيضيع بين الدورات
+    try:
+        from services import state_db
+
+        print("STATE_COMMIT", state_db.commit_state("state snapshot (daily build)"))
+    except Exception as exc:
+        print("STATE_COMMIT_FAILED", exc)
+
     counts = Counter()
     for p in store.predictions_by_status(None, limit=5000):
         if str(p.get("kickoff") or "").startswith(day):

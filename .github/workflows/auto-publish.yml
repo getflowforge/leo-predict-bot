@@ -2,6 +2,11 @@ name: auto publish tick
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = عرض المستحق بدون نشر"
+        required: false
+        default: "0"
   schedule:
     - cron: "*/30 * * * *"
 
@@ -31,4 +36,5 @@ jobs:
           CITO_API_KEY: ${{ secrets.CITO_API_KEY }}
           TENNIS_API_KEY: ${{ secrets.TENNIS_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
         run: python scripts/auto_publish_once.py
