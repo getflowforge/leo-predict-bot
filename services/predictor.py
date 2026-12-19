@@ -228,7 +228,7 @@ def _save_today_to_repo(date_str: str) -> None:
     try:
         from services import repo_state
 
-        rows = [p for p in store.predictions_by_status(None, limit=400) if (p.get("kickoff") or "")[:10] == date_str]
+        rows = [p for p in store.predictions_by_status(None, limit=3000) if (p.get("kickoff") or "")[:10] == date_str]
         payload = {
             "date": date_str,
             "updated_at": datetime.now(timezone.utc).isoformat(),
