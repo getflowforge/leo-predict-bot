@@ -45,6 +45,15 @@ def main() -> int:
     else:
         print("today loaded:", loaded)
 
+    # نجيب ماتشات اليوم مرة واحدة عشان نعرف league_id بتاع كل ماتش
+    try:
+        from data import api_football
+
+        items = api_football.fixtures_for_date(day)
+        print("FIXTURES", len(items), api_football.store_fixtures(items))
+    except Exception as exc:
+        print("fixtures fetch failed:", exc)
+
     todo = []
     for pred in store.predictions_by_status(None, limit=3000):
         if (pred.get("status") or "") not in ("draft", "approved"):
@@ -55,7 +64,9 @@ def main() -> int:
             continue
         if not publisher._has_enough_data(pred):
             continue
-        if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name")):
+        fx = store.get_fixture(pred.get("fixture_id") or "") or {}
+        if not leagues.is_important(pred.get("league_name"), pred.get("home_name"), pred.get("away_name"),
+                                    league_id=fx.get("league_id")):
             continue
         if not publisher.has_badges(pred):
             continue
