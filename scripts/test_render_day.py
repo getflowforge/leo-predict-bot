@@ -25,7 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--day", default=(datetime.now(config.TZ) + timedelta(days=1)).strftime("%Y-%m-%d"))
     ap.add_argument("--out", default="out/test-render")
-    ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--limit", type=int, default=40)
     args = ap.parse_args()
     day = args.day
     os.makedirs(args.out, exist_ok=True)
