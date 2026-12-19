@@ -9,7 +9,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
-from data import api_football  # noqa: E402
+from data import api_football, store  # noqa: E402
 
 LEAGUES = {
     233: "الدوري المصري",
@@ -27,6 +27,7 @@ LEAGUES = {
 
 
 def main() -> int:
+    store.init_db()
     day = datetime.now(config.TZ).strftime("%Y-%m-%d")
     out = {"date": day, "status": None, "leagues": {}, "date_endpoint_total": None}
     try:

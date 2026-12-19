@@ -44,7 +44,7 @@ def refresh_finished(day: Optional[str] = None, force: bool = False) -> Dict[str
     else:
         items = api_football.fixtures_for_date(day)
         fetched = len(items)
-        store.store_fixtures(items)
+        api_football.store_fixtures(items)
 
     resolved = store.resolve_predictions()
     after = store.accuracy_report()
