@@ -30,10 +30,3 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DAY: ${{ inputs.day }}
         run: python scripts/post_day_card.py
-      - name: Commit state
-        run: |
-          git config user.email bot@leopredict.local
-          git config user.name "LEO bot"
-          git add data/leo_state.db data/published.json 2>/dev/null || git add data/leo_state.db
-          git commit -m "state: نشر كارت اليوم ${{ inputs.day }}" || echo "nothing to commit"
-          git push
