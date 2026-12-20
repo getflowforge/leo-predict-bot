@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 from data import store  # noqa: E402
-from services import publisher  # noqa: E402
+from services import publisher, state_db  # noqa: E402
 
 DAY = os.environ.get("DAY", datetime.now(config.TZ).strftime("%Y-%m-%d"))
 IMAGE = os.environ.get("IMAGE", f"assets/matchking-{DAY}.png")
@@ -36,6 +36,10 @@ def day_ar(day: str) -> str:
 
 def main() -> int:
     store.init_db()
+    try:
+        print("STATE_IMPORT", state_db.import_state())
+    except Exception as exc:
+        print("state import failed:", exc)
     target = config.CHANNEL_ID
     if not target:
         print("NO_CHANNEL")
@@ -72,6 +76,10 @@ def main() -> int:
                                     card_path=IMAGE)
         store.mark_published_db(p.get("fixture_id") or "", msg_id, str(target))
     print("MARKED", len(preds))
+    try:
+        print("STATE_COMMIT", state_db.commit_state("state snapshot (post day card)"))
+    except Exception as exc:
+        print("STATE_COMMIT_FAILED", exc)
     return 0
 
 
