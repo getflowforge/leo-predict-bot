@@ -1,7 +1,7 @@
 {
- "ts": "2026-12-20T07:43:40.807847+00:00",
+ "ts": "2026-12-20T07:44:43.830586+00:00",
  "started_at": "2026-12-20T07:36:09.411648+00:00",
- "uptime_minutes": 7.5,
+ "uptime_minutes": 8.6,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
@@ -17,5 +17,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 10
+ "api_requests_today": 11
 }
