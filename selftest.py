@@ -55,16 +55,27 @@ def telegram_check() -> str:
 
 
 def football_check() -> str:
-    from data import api_football
+    from datetime import date
+
+    from data import api_football, fallback_fixtures
 
     try:
         status = api_football.status()
     except Exception as exc:
         msg = str(exc)
         low = msg.lower()
-        if "limit" in low or "429" in low or "quota" in low or "requests" in low:
-            print(f"[WARN] football-provider: quota exhausted ({msg[:120]}) — bot continues on stored data")
-            return "quota exhausted (non-fatal)"
+        provider_down = any(k in low for k in ("limit", "429", "quota", "requests", "suspend", "access"))
+        if provider_down:
+            # المزود الأساسي مش متاح (حصة خلصت أو الحساب موقوف) — البديل لازم يشتغل،
+            # وإلا البناء مش هيلاقي ماتشات خالص والفحص بيفشل.
+            try:
+                rows = fallback_fixtures.fixture_rows_for_date(date.today().isoformat())
+            except Exception as fb_exc:
+                raise RuntimeError(
+                    f"المزود الأساسي مش متاح ({msg[:120]}) والبديل football-data.org فشل كمان: {fb_exc}"
+                ) from exc
+            print(f"[WARN] football-provider: {msg[:120]} — البديل football-data.org رد ({len(rows)} ماتش)")
+            return f"المزود الأساسي مش متاح (non-fatal) — البديل شغال ({len(rows)} ماتش)"
         raise
     sub = status["response"]["subscription"]
     req = status["response"]["requests"]
