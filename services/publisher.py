@@ -313,6 +313,48 @@ def build_card(pred: Dict[str, Any]) -> str:
     return path
 
 
+def build_markets_card(pred: Dict[str, Any], path: Optional[str] = None) -> str:
+    """كارت الأسواق: نفس قالب مينا بالحرف، والصفوف التلاتة بتاعة النسب بتتعرض
+    فيها أسواق تانية (فرصة مزدوجة / أكثر من ٢.٥ هدف / الفريقين يسجلوا).
+    مفيش أي تغيير في القالب ولا في أماكن العناصر.
+    """
+    from cards.render_template_v3 import render_template_v3_card
+    from services import markets, promo
+
+    fixture = store.get_fixture(pred.get("fixture_id")) or {}
+    league_id = fixture.get("league_id") or pred.get("league_id")
+    mk = markets.markets(pred.get("lambda_home") or 0, pred.get("lambda_away") or 0, 0.0, league_id)
+    if not mk:
+        raise RuntimeError("مفيش أرقام كفاية لأسواق الماتش")
+    home_ar = team_names.arabic(pred.get("home_name") or "")
+    away_ar = team_names.arabic(pred.get("away_name") or "")
+    rows = markets.pick_markets(mk, home_ar, away_ar)
+    home_badge = logos.football_logo(pred.get("home_id")) if pred.get("sport") == "football" else None
+    away_badge = logos.football_logo(pred.get("away_id")) if pred.get("sport") == "football" else None
+    try:
+        promo_text = promo.card_line()
+    except Exception:
+        promo_text = ""
+    png = render_template_v3_card(
+        league_name=league_arabic(pred.get("league_name")),
+        home_name=home_ar,
+        away_name=away_ar,
+        kickoff_text=_kickoff_text(pred.get("kickoff")),
+        probs={"home": pct_triple(pred)[0] / 100, "draw": pct_triple(pred)[1] / 100,
+               "away": pct_triple(pred)[2] / 100},
+        lambda_home=pred.get("lambda_home") or 0,
+        lambda_away=pred.get("lambda_away") or 0,
+        home_badge=home_badge,
+        away_badge=away_badge,
+        promo_text=promo_text,
+        rows3=rows,
+    )
+    path = path or os.path.join(CARD_DIR, f"markets_{pred.get('id')}.png")
+    with open(path, "wb") as fh:
+        fh.write(png)
+    return path
+
+
 def publish(pred_id: int, chat_id: Optional[str] = None, auto: bool = False) -> Dict[str, Any]:
     """ينشر توقع واحد بعد التأكد من الحالة والإعدادات.
 

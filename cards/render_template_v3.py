@@ -244,6 +244,7 @@ def render_template_v3_card(
     home_badge: Optional[bytes] = None,
     away_badge: Optional[bytes] = None,
     pcts: Optional[Tuple[int, int, int]] = None,
+    rows3: Optional[list] = None,
     promo_text: str = "",
     no_stats: bool = False,
     **kwargs,
@@ -293,8 +294,15 @@ def render_template_v3_card(
         _gold_text(img, (_x(cx), base), label, f, anchor="ms")
 
     # ------- النسب والبارات
-    pcts3 = _pcts(probs or {}, pcts)
-    labels = ["فوز " + ar(home_name or ""), "تعادل", "فوز " + ar(away_name or "")]
+    # rows3: صفوف بديلة (سوق + نسبته) بنفس مكان وستايل الصفوف التلاتة في القالب —
+    # بتستخدم لكارت الأسواق (أكثر/أقل أهداف، الفريقين يسجلوا، فرصة مزدوجة…)
+    # من غير أي تغيير في القالب نفسه.
+    if rows3:
+        labels = [ar(str(t[0])) for t in rows3]
+        pcts3 = [int(round(float(t[1]))) for t in rows3]
+    else:
+        pcts3 = _pcts(probs or {}, pcts)
+        labels = ["فوز " + ar(home_name or ""), "تعادل", "فوز " + ar(away_name or "")]
     for i, (lab_y, bar_top, bar_bot, val_y) in enumerate(ROWS):
         # مسح سطر الوصف القديم من القالب («فوز روما» …) بقطعة من نفس الصف
         _erase_gap(img, (58, lab_y - 24, 400, lab_y + 24), 430)
