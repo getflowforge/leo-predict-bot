@@ -1,0 +1,38 @@
+name: post day card
+
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "YYYY-MM-DD"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Post card + digest
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          DAY: ${{ inputs.day }}
+        run: python scripts/post_day_card.py
+      - name: Commit state
+        run: |
+          git config user.email bot@leopredict.local
+          git config user.name "LEO bot"
+          git add data/leo_state.db data/published.json 2>/dev/null || git add data/leo_state.db
+          git commit -m "state: نشر كارت اليوم ${{ inputs.day }}" || echo "nothing to commit"
+          git push
