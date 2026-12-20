@@ -1,5 +1,7 @@
 name: post daily cards
 
+# بيشتغل تلقائي بعد ما بناء التوقعات اليومي يخلص، وكمان شبكة أمان على ميعاد ثابت
+# لو الـ workflow_run اتأخر. التكرار مأمون: السكربت بيتخطى أي ماتش اتنشر كارت ليها.
 on:
   workflow_dispatch:
     inputs:
@@ -7,13 +9,28 @@ on:
         description: "YYYY-MM-DD"
         required: false
         default: ""
+      dry_run:
+        description: "1 = عرض الطابور والكروت بدون نشر"
+        required: false
+        default: "0"
+  workflow_run:
+    workflows: ["daily build"]
+    types: [completed]
+  schedule:
+    - cron: "50 5 * * *"    # شبكة أمان: ٧:٥٠ص القاهرة، بعد بناء ٧ص
 
 permissions:
   contents: write
 
+concurrency:
+  group: leo-daily-cards
+  cancel-in-progress: false
+
 jobs:
   post:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,4 +46,5 @@ jobs:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DAY: ${{ inputs.day }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
         run: python scripts/post_daily_cards.py

@@ -1,11 +1,19 @@
-"""نشر كارت فردي لكل ماتشات اليوم (قالب المستخدم) — رسالة لكل ماتش بترتيب الوقت."""
+"""نشر كارت فردي لكل ماتشات اليوم على قالب مينا — رسالة لكل ماتش بترتيب الوقت.
+
+قواعد التشغيل الآلي:
+- الترتيب: وقت انطلاق الماتش (الأقرب الأول).
+- منع التكرار: أي ماتش ليها كارت اتنشر (جدول card_posts) بتتخطى، فإعادة تشغيل
+  الوركفلو أو تشغيله كذا مرة في اليوم مش بتنزّل نفس الماتش مرتين.
+- ممنوع كارت لماتش بدأ خلاص: التوقع بيبقى بلا معنى بعد صافرة البداية.
+- DRY_RUN=1: يعرض الطابور ويرندر الكروت من غير أي إرسال (للتجربة والمراجعة).
+"""
 from __future__ import annotations
 
 import json
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -14,6 +22,8 @@ from data import store  # noqa: E402
 from services import publisher, state_db, team_names  # noqa: E402
 
 DAY = os.environ.get("DAY", datetime.now(config.TZ).strftime("%Y-%m-%d"))
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
+PAUSE = float(os.environ.get("CARD_PAUSE_SECONDS", "2"))
 
 
 def caption(pred: dict) -> str:
@@ -26,52 +36,108 @@ def caption(pred: dict) -> str:
             f"\n{ph}% فوز {home} / {pd_}% تعادل / {pa}% فوز {away} — مش ترشيحات")
 
 
+def _kickoff_dt(pred: dict) -> datetime:
+    """وقت الانطلاق كـ datetime UTC — الترتيب والمقارنة بالوقت الحالي."""
+    raw = str(pred.get("kickoff") or "")
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except Exception:
+        return datetime.max.replace(tzinfo=timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def main() -> int:
     store.init_db()
     try:
         print("STATE_IMPORT", state_db.import_state())
     except Exception as exc:
         print("state import failed:", exc)
-    target = config.CHANNEL_ID
-    if not target:
-        print("NO_CHANNEL")
-        return 1
+
+    now = datetime.now(timezone.utc)
     preds = [p for p in store.predictions_by_status(None, limit=3000)
              if str(p.get("kickoff") or "").startswith(DAY)
              and str(p.get("sport") or "") == "football"
              and publisher._has_enough_data(p)]
-    preds.sort(key=lambda p: p.get("kickoff") or "")
-    print(f"DAY {DAY} preds={len(preds)}")
-    sent = 0
+    preds.sort(key=lambda p: (_kickoff_dt(p), p.get("league_name") or ""))
+    print(f"DAY {DAY} candidates={len(preds)} dry_run={int(DRY_RUN)}")
+
+    target = config.CHANNEL_ID
+    if not target and not DRY_RUN:
+        print("NO_CHANNEL")
+        return 1
+
+    queue, skipped = [], []
     for p in preds:
+        fid = p.get("fixture_id") or ""
+        ko = _kickoff_dt(p)
+        if store.is_card_posted(fid):
+            skipped.append({"fixture_id": fid, "reason": "already_posted",
+                            "match": f'{p.get("home_name")} x {p.get("away_name")}'})
+            continue
+        if ko < now:
+            skipped.append({"fixture_id": fid, "reason": "kickoff_passed",
+                            "match": f'{p.get("home_name")} x {p.get("away_name")}'})
+            continue
+        queue.append(p)
+
+    print("SKIPPED " + json.dumps(skipped, ensure_ascii=False))
+    print("QUEUE " + json.dumps(
+        [{"order": i, "fixture_id": p.get("fixture_id"),
+          "match": f'{p.get("home_name")} x {p.get("away_name")}',
+          "kickoff_utc": _kickoff_dt(p).isoformat(),
+          "kickoff_cairo": publisher._clock(p.get("kickoff")),
+          "pct": publisher.pct_triple(p)} for i, p in enumerate(queue, 1)],
+        ensure_ascii=False))
+
+    sent = 0
+    for i, p in enumerate(queue, 1):
         try:
             path = publisher.build_card(p)
         except Exception as exc:
             print("CARD_FAILED", p.get("id"), exc)
             continue
-        try:
-            with open(path, "rb") as fh:
-                res = publisher._call("sendPhoto",
-                                      data={"chat_id": target, "caption": caption(p)},
-                                      files={"photo": fh})
-        except Exception as exc:
-            print("SEND_FAILED", p.get("id"), exc)
+        if DRY_RUN:
+            print("DRY_CARD", json.dumps({"order": i, "path": path,
+                                          "match": f'{p.get("home_name")} x {p.get("away_name")}',
+                                          "caption": caption(p)}, ensure_ascii=False))
             continue
+        res = {}
+        for attempt in (1, 2):
+            try:
+                with open(path, "rb") as fh:
+                    res = publisher._call("sendPhoto",
+                                          data={"chat_id": target, "caption": caption(p)},
+                                          files={"photo": fh})
+                break
+            except Exception as exc:
+                res = {"error": str(exc)}
+                print(f"RETRY order={i} attempt={attempt} err={exc}")
+                time.sleep(5)
         mid = res.get("message_id")
+        if not mid:
+            print("SEND_FAILED", json.dumps({"id": p.get("id"), "error": res.get("error")},
+                                            ensure_ascii=False))
+            continue
         sent += 1
-        print("SENT", json.dumps({"id": p.get("id"), "message_id": mid,
+        print("SENT", json.dumps({"order": i, "id": p.get("id"), "message_id": mid,
                                   "match": f'{p.get("home_name")} x {p.get("away_name")}',
                                   "kickoff": p.get("kickoff")}, ensure_ascii=False))
         store.set_prediction_status(p["id"], "published",
                                     published_at=datetime.utcnow().isoformat(),
                                     channel_message_id=mid, card_path=path)
         store.mark_published_db(p.get("fixture_id") or "", mid, str(target))
-        time.sleep(2)
+        store.mark_card_posted(p.get("fixture_id") or "", DAY, mid, str(target))
+        if PAUSE:
+            time.sleep(PAUSE)
+
     print("TOTAL_SENT", sent)
-    try:
-        print("STATE_COMMIT", state_db.commit_state(f"state snapshot (daily cards {DAY})"))
-    except Exception as exc:
-        print("STATE_COMMIT_FAILED", exc)
+    if not DRY_RUN:
+        try:
+            print("STATE_COMMIT", state_db.commit_state(f"state snapshot (daily cards {DAY})"))
+        except Exception as exc:
+            print("STATE_COMMIT_FAILED", exc)
     return 0
 
 

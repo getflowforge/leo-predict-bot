@@ -24,7 +24,7 @@ PATH_IN_REPO = "data/leo_state.db"
 REPO = os.environ.get("GITHUB_REPOSITORY", "getflowforge/leo-predict-bot")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 # settings مستثناة عن قصد: تصديرها كان بيرجّع مفاتيح التشغيل لقيمها الافتراضية (0)
-STATE_TABLES = ["predictions", "published", "promo_codes", "logs"]
+STATE_TABLES = ["predictions", "published", "card_posts", "promo_codes", "logs"]
 
 
 def _headers() -> dict:

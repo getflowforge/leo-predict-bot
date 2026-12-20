@@ -102,6 +102,14 @@ CREATE TABLE IF NOT EXISTS published (
     channel TEXT
 );
 
+CREATE TABLE IF NOT EXISTS card_posts (
+    fixture_id TEXT PRIMARY KEY,
+    day TEXT,
+    posted_at TEXT NOT NULL,
+    message_id INTEGER,
+    channel TEXT
+);
+
 CREATE TABLE IF NOT EXISTS logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL,
@@ -499,6 +507,33 @@ def mark_published_db(fixture_id: str, message_id: Optional[int] = None, channel
             "INSERT OR IGNORE INTO published(fixture_id, published_at, message_id, channel) VALUES(?,?,?,?)",
             (fixture_id, now_utc(), message_id, channel),
         )
+
+
+def is_card_posted(fixture_id: str) -> bool:
+    """هل اتنشر كارت فردي للماتش ده خلاص؟ (منع التكرار بين الدورات)"""
+    if not fixture_id:
+        return False
+    with connect() as con:
+        row = con.execute("SELECT 1 FROM card_posts WHERE fixture_id=?", (fixture_id,)).fetchone()
+    return bool(row)
+
+
+def mark_card_posted(fixture_id: str, day: str = "", message_id: Optional[int] = None,
+                     channel: str = "") -> None:
+    if not fixture_id:
+        return
+    with connect() as con:
+        con.execute(
+            "INSERT OR REPLACE INTO card_posts(fixture_id, day, posted_at, message_id, channel)"
+            " VALUES(?,?,?,?,?)",
+            (fixture_id, day, now_utc(), message_id, channel),
+        )
+
+
+def card_posts_on(day: str) -> List[Dict[str, Any]]:
+    with connect() as con:
+        rows = con.execute("SELECT * FROM card_posts WHERE day=? ORDER BY posted_at", (day,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def resolve_predictions() -> int:
