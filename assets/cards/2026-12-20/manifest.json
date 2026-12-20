@@ -1,0 +1,10 @@
+{
+  "cards": [
+    {"image": "assets/cards/2026-12-20/1-fiorentina-bologna.png", "home": "Fiorentina", "away": "Bologna"},
+    {"image": "assets/cards/2026-12-20/2-arsenal-manutd.png", "home": "Arsenal", "away": "Manchester United"},
+    {"image": "assets/cards/2026-12-20/3-atalanta-napoli.png", "home": "Atalanta", "away": "Napoli"},
+    {"image": "assets/cards/2026-12-20/4-celta-atletico.png", "home": "Celta Vigo", "away": "Atletico Madrid"},
+    {"image": "assets/cards/2026-12-20/5-schalke-gladbach.png", "home": "FC Schalke 04", "away": "Borussia Mönchengladbach"},
+    {"image": "assets/cards/2026-12-20/6-freiburg-stuttgart.png", "home": "SC Freiburg", "away": "VfB Stuttgart"}
+  ]
+}
