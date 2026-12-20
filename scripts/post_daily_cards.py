@@ -26,15 +26,37 @@ DAY = os.environ.get("DAY", datetime.now(config.TZ).strftime("%Y-%m-%d"))
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 PAUSE = float(os.environ.get("CARD_PAUSE_SECONDS", "2"))
 
+# إسناد مصدر البيانات في الكابشن (قرار main: يتلزق في آخر السطر التاني بعد ·)
+SOURCE_LABELS = {
+    "football-data": "football-data.org",
+    "api-football": "api-football.com",
+}
 
-def caption(pred: dict) -> str:
+
+def data_source(pred: dict, day: str) -> str:
+    """مصدر بيانات الماتش ده — من معرّف المباراة نفسه (أدق من إعداد يوم)."""
+    fid = str(pred.get("fixture_id") or "")
+    if fid.startswith("football:fd:"):
+        return SOURCE_LABELS["football-data"]
+    parts = fid.split(":")
+    if len(parts) >= 2 and parts[0] == "football" and parts[1].isdigit():
+        return SOURCE_LABELS["api-football"]
+    try:
+        return SOURCE_LABELS.get(store.get_setting(f"source_{day}", ""), "")
+    except Exception:
+        return ""
+
+
+def caption(pred: dict, source: str = "") -> str:
     home = team_names.arabic(pred.get("home_name") or "")
     away = team_names.arabic(pred.get("away_name") or "")
     ph, pd_, pa = publisher.pct_triple(pred)
     clock = publisher._clock(pred.get("kickoff"))
     lg = publisher.league_arabic(pred.get("league_name"))
-    return (f"👑 {home} × {away} — {lg}" + (f" · {clock}" if clock else "") +
-            f"\n{ph}% فوز {home} / {pd_}% تعادل / {pa}% فوز {away} — مش ترشيحات")
+    tail = f"{ph}% فوز {home} / {pd_}% تعادل / {pa}% فوز {away} — مش ترشيحات"
+    if source:
+        tail += f" · البيانات: {source}"
+    return (f"👑 {home} × {away} — {lg}" + (f" · {clock}" if clock else "") + "\n" + tail)
 
 
 def _kickoff_dt(pred: dict) -> datetime:
@@ -107,14 +129,14 @@ def main() -> int:
         if DRY_RUN:
             print("DRY_CARD", json.dumps({"order": i, "path": path,
                                           "match": f'{p.get("home_name")} x {p.get("away_name")}',
-                                          "caption": caption(p)}, ensure_ascii=False))
+                                          "caption": caption(p, data_source(p, DAY))}, ensure_ascii=False))
             continue
         res = {}
         for attempt in (1, 2):
             try:
                 with open(path, "rb") as fh:
                     res = publisher._call("sendPhoto",
-                                          data={"chat_id": target, "caption": caption(p)},
+                                          data={"chat_id": target, "caption": caption(p, data_source(p, DAY))},
                                           files={"photo": fh})
                 break
             except Exception as exc:

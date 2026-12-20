@@ -46,6 +46,12 @@ def main() -> int:
     stored, source, note = fixture_source.fetch_and_store(day)
     print(f"FIXTURES day={day} source={source or 'none'} stored={stored}" + (f" note={note}" if note else ""))
     print(f"SOURCE day={day} {fixture_source.describe(source)}")
+    # تسجيل مصدر اليوم — الكابشن بيستخدمه لو معرّف المباراة مش واضح منه
+    if source:
+        try:
+            store.set_setting(f"source_{day}", source)
+        except Exception as exc:
+            print("source setting failed:", exc)
 
     # توقعات من النماذج المتاحة (الدوريات اللي عندنا لها تاريخ)
     try:
