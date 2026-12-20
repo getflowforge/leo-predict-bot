@@ -2,8 +2,9 @@
 
 قواعد التشغيل الآلي:
 - الترتيب: وقت انطلاق الماتش (الأقرب الأول).
-- منع التكرار: أي ماتش ليها كارت اتنشر (جدول card_posts) بتتخطى، فإعادة تشغيل
-  الوركفلو أو تشغيله كذا مرة في اليوم مش بتنزّل نفس الماتش مرتين.
+- منع التكرار: أي ماتش ليها كارت اتنشر (جدول card_posts) أو ظهرت في الجروب
+  خلاص (جدول published) بتتخطى، فإعادة تشغيل الوركفلو أو تشغيله كذا مرة في اليوم
+  مش بتنزّل نفس الماتش مرتين.
 - ممنوع كارت لماتش بدأ خلاص: التوقع بيبقى بلا معنى بعد صافرة البداية.
 - DRY_RUN=1: يعرض الطابور ويرندر الكروت من غير أي إرسال (للتجربة والمراجعة).
 """
@@ -74,6 +75,11 @@ def main() -> int:
         ko = _kickoff_dt(p)
         if store.is_card_posted(fid):
             skipped.append({"fixture_id": fid, "reason": "already_posted",
+                            "match": f'{p.get("home_name")} x {p.get("away_name")}'})
+            continue
+        # الماتش اتنشر في الجروب خلاص (كارت مجمّع أو كارت فردي من تشغيل يدوي) → مفيش تكرار
+        if store.is_published(fid):
+            skipped.append({"fixture_id": fid, "reason": "already_published",
                             "match": f'{p.get("home_name")} x {p.get("away_name")}'})
             continue
         if ko < now:
