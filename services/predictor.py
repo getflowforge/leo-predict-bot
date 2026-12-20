@@ -124,6 +124,7 @@ def pooled_model():
         return None
     model = fit_model(matches)
     if model:
+        model.pooled = True  # يسمح بتوقع فرق مش موجودة في تاريخ النموذج المجمّع
         _POOLED["model"] = model
     return model
 

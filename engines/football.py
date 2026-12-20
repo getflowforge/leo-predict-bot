@@ -74,6 +74,7 @@ class ModelParams:
     rho: float
     n_matches: int = 0
     fitted_at: Optional[datetime] = None
+    pooled: bool = False  # نموذج مجمّع (fallback) — يقبل فرق مش موجودة في تاريخه
     notes: List[str] = field(default_factory=list)
 
 
@@ -171,7 +172,10 @@ def fit_model(
 
 
 def _lambdas(params: ModelParams, home_id: int, away_id: int) -> Tuple[float, float]:
-    # فريق مش موجود في النموذج = متوسط الدوري (1.0) بدل ما نرفض التوقع بالكامل.
+    # فريق مش موجود في النموذج = مفيش توقع (مفيش تخمين) — إلا في النموذج المجمّع
+    # (fallback للدوريات اللي مالهاش تاريخ)، هناك بنستخدم متوسط الدوري (1.0).
+    if not params.pooled and (home_id not in params.attack or away_id not in params.attack):
+        return 0.0, 0.0
     a_h = params.attack.get(home_id, 1.0)
     d_h = params.defense.get(home_id, 1.0)
     a_a = params.attack.get(away_id, 1.0)
