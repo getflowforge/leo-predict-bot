@@ -811,8 +811,6 @@ def main() -> None:
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
 
 
-if __name__ == "__main__":
-    main()
 
 AUTO_PUBLISH_INTERVAL_MIN = 30
 
@@ -845,3 +843,6 @@ def _start_auto_publisher() -> None:
 
     threading.Thread(target=worker, name="auto-publish", daemon=True).start()
 
+
+if __name__ == "__main__":
+    main()

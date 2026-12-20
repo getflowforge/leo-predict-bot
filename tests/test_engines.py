@@ -158,3 +158,19 @@ class TestPromoAndPublish(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class TestBotEntrypoint(unittest.TestCase):
+    def test_main_guard_is_last(self):
+        """حارس __main__ لازم يبقى آخر حاجة في bot.py — أي def بعده مش موجود وقت التشغيل."""
+        import ast
+
+        path = os.path.join(BASE, "bot.py")
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        last = tree.body[-1]
+        self.assertIsInstance(last, ast.If, "آخر عنصر في bot.py مش حارس __main__")
+        test = last.test
+        self.assertIsInstance(test, ast.Compare)
+        names = [n.id for n in ast.walk(last) if isinstance(n, ast.Name)]
+        self.assertIn("main", names)
+
