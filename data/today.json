@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "updated_at": "2026-12-21T05:52:26.102502+00:00",
+ "updated_at": "2026-12-21T07:03:11.195190+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:564788",
@@ -11,16 +11,16 @@
    "away_name": "Real Betis",
    "home_id": "531",
    "away_id": "543",
-   "p_home": 0.4715985997458571,
-   "p_draw": 0.25640317357073894,
-   "p_away": 0.27199822668340395,
-   "lambda_home": 1.655072708712149,
-   "lambda_away": 1.207082211966321,
+   "p_home": 0.4715966900077422,
+   "p_draw": 0.2564033730040529,
+   "p_away": 0.2719999369882049,
+   "lambda_home": 1.6550692457155498,
+   "lambda_away": 1.2070869197248293,
    "pick": "home",
-   "pick_confidence": 0.4715985997458571,
+   "pick_confidence": 0.4715966900077422,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560701",
@@ -31,16 +31,16 @@
    "away_name": "Aston Villa",
    "home_id": "49",
    "away_id": "66",
-   "p_home": 0.4280032238673208,
-   "p_draw": 0.2493587281389542,
-   "p_away": 0.32263804799372503,
-   "lambda_home": 1.6740016476695248,
-   "lambda_away": 1.4301893591660035,
+   "p_home": 0.4280020162844227,
+   "p_draw": 0.24935887571862894,
+   "p_away": 0.3226391079969483,
+   "lambda_home": 1.6739983203196227,
+   "lambda_away": 1.4301913501092958,
    "pick": "home",
-   "pick_confidence": 0.4280032238673208,
+   "pick_confidence": 0.4280020162844227,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   }
  ]
 }
