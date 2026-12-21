@@ -171,7 +171,8 @@ EXTRA = {
     "st-pryve st-hilaire": "سان بريفيه", "thaon": "تاوون", "union cosnoise": "يونيون كوزنوا",
     "la tamponnaise": "لا تامبونيز", "beasain": "بياسين", "calvo sotelo": "كافو سوتيلو",
     "vall de uxo": "فال دي أوكسو", "sevilla atletico": "إشبيلية أتلتيكو",
-    "schalke": "شالكه", "schalke 04": "شالكه", "elche": "إلتشي",
+    "schalke": "شالكه", "schalke 04": "شالكه", "elche": "إلشي",
+    "athletic club": "أتلتيك بلباو",
     "bor monchengladbach": "بوروسيا مونشنغلادباخ", "monchengladbach": "بوروسيا مونشنغلادباخ",
     "hoffenheim": "هوفنهايم", "freiburg": "فرايبورج", "stuttgart": "شتوتجارت",
 }

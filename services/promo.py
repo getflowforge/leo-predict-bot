@@ -19,7 +19,15 @@ def value() -> float:
 
 
 def active() -> bool:
-    """مصدر واحد: إعداد promo_active في قاعدة البيانات (اللي /settings بيغيّره)."""
+    """مقفول نهائيًا: المستخدم رفض أي كود أو بونص مراهنات في أي حاجة باسم LEO.
+
+    الفلاج القديم (promo_active) بيتجاهل عن قصد — لو رجع "1" بالغلط ما ينفعش
+    يطلّع كود على أي كارت أو كابشن.
+    """
+    return False
+
+
+def _active_legacy() -> bool:
     try:
         return store.get_setting("promo_active", "1" if config.PROMO_CODE_ACTIVE else "0") == "1"
     except Exception:
