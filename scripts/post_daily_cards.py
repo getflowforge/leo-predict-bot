@@ -22,7 +22,7 @@ import config  # noqa: E402
 from data import store  # noqa: E402
 from services import publisher, state_db, team_names  # noqa: E402
 
-DAY = os.environ.get("DAY", datetime.now(config.TZ).strftime("%Y-%m-%d"))
+DAY = (os.environ.get("DAY") or "").strip() or datetime.now(config.TZ).strftime("%Y-%m-%d")
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 PAUSE = float(os.environ.get("CARD_PAUSE_SECONDS", "2"))
 
