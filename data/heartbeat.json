@@ -1,11 +1,11 @@
 {
- "ts": "2026-12-21T02:08:53.075232+00:00",
- "started_at": "2026-12-21T01:11:06.128416+00:00",
- "uptime_minutes": 57.8,
+ "ts": "2026-12-21T02:10:44.542169+00:00",
+ "started_at": "2026-12-21T02:09:39.384899+00:00",
+ "uptime_minutes": 1.1,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
- "last_error": "NetworkError: Bad Gateway",
+ "last_error": null,
  "fixtures": {
   "football": 6180
  },
@@ -18,5 +18,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 58
+ "api_requests_today": 60
 }
