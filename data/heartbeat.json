@@ -1,7 +1,7 @@
 {
- "ts": "2026-12-20T23:59:07.625617+00:00",
+ "ts": "2026-12-21T00:00:12.266299+00:00",
  "started_at": "2026-12-20T23:13:35.241356+00:00",
- "uptime_minutes": 45.5,
+ "uptime_minutes": 46.6,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
@@ -11,11 +11,12 @@
  },
  "predictions": {
   "draft": 18,
-  "published": 49,
+  "published": 37,
+  "resolved": 12,
   "skipped": 732
  },
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 95
+ "api_requests_today": 0
 }
