@@ -329,6 +329,9 @@ def render_template_v3_card(
         _gold_text(img, (_x(VAL_CX), vbase), txt, vf, anchor="ms")
 
     # ------- سطر البونص جوه الشريط السفلي (نفس سطر النسخة المعتمدة)
+    if not promo_text:
+        # المستخدم رفض أي كود/بونص — نشيل الشريط الفاضي نفسه بدل ما يبان مربع فاضي.
+        _erase_soft(img, (112, 1052, 912, 1152), gap=8, feather=16)
     if promo_text:
         promo_text = re.sub(r"(\d+(?:\.\d+)?%)", "\u2066\\1\u2069", promo_text)
         d = ImageDraw.Draw(img)
