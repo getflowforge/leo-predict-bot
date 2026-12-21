@@ -1,7 +1,7 @@
 {
- "ts": "2026-12-21T06:02:47.072542+00:00",
- "started_at": "2026-12-21T05:05:13.426167+00:00",
- "uptime_minutes": 57.6,
+ "ts": "2026-12-21T06:03:44.513126+00:00",
+ "started_at": "2026-12-21T06:03:43.784045+00:00",
+ "uptime_minutes": 0.0,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
@@ -10,8 +10,8 @@
   "football": 6180
  },
  "predictions": {
-  "draft": 18,
-  "published": 37,
+  "draft": 16,
+  "published": 39,
   "resolved": 12,
   "skipped": 732
  },
