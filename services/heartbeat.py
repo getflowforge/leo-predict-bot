@@ -81,6 +81,9 @@ def refresh_results(force: bool = False) -> None:
     last = LAST_RESULTS_REFRESH["at"]
     if not force and last and (now - last).total_seconds() < 3600:
         return
+    # بنسجّل المحاولة قبل التنفيذ: لو المصدر فشل، مينفعش نعيد المحاولة كل دورة نبض
+    # (كانت بتضرب طلب API فاشل كل ~دقيقة وتاكل الحد اليومي قبل بناء الصبح).
+    LAST_RESULTS_REFRESH["at"] = now
     try:
         from services import results as results_service
 
