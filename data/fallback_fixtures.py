@@ -160,27 +160,34 @@ def _team_index() -> Dict[str, Tuple[int, str, int]]:
 
 def _find_team(name: str, index: Dict[str, Tuple[int, str, int]]) -> Optional[Tuple[int, str, int]]:
     raw = str(name or "").strip()
-    alias = ALIASES.get(raw.lower()) or ALIASES.get(_norm(raw))
-    key = _norm(alias or raw)
-    if not key:
+    direct = _norm(raw)
+    alias = ALIASES.get(raw.lower()) or ALIASES.get(direct)
+    alias_key = _norm(alias) if alias else ""
+    # الاسم المطبَّع زي ما المزود باعته الأول، وبعده الألياس — التطابق المباشر أهم من الألياس
+    # (الألياس القديم كان بيلغي التطابق المباشر: بايرن مثلًا كان بيتحوّل لاسم مش مخزّن عندنا)
+    candidates = [k for k in (direct, alias_key) if k]
+    if not candidates:
         return None
-    if key in index:
-        return index[key]
+    for key in candidates:
+        if key in index:
+            return index[key]
     # مطابقة بالكلمات: اسمنا لازم يكون جزء من اسم المزود، والأطول بيفوز، والتساوي = تخطي
-    tokens = set(key.split())
-    scored = []
-    for cand_key, value in index.items():
-        cand_tokens = set(cand_key.split())
-        if cand_tokens and cand_tokens <= tokens:
-            scored.append((len(cand_tokens), cand_key, value))
-    if not scored:
-        return None
-    scored.sort(reverse=True, key=lambda x: x[0])
-    best = scored[0][0]
-    winners = [s for s in scored if s[0] == best]
-    if len(winners) > 1:
-        return None
-    return winners[0][2]
+    for key in candidates:
+        tokens = set(key.split())
+        scored = []
+        for cand_key, value in index.items():
+            cand_tokens = set(cand_key.split())
+            if cand_tokens and cand_tokens <= tokens:
+                scored.append((len(cand_tokens), cand_key, value))
+        if not scored:
+            continue
+        scored.sort(reverse=True, key=lambda x: x[0])
+        best = scored[0][0]
+        winners = [s for s in scored if s[0] == best]
+        if len(winners) > 1:
+            continue
+        return winners[0][2]
+    return None
 
 
 def _headers() -> Dict[str, str]:
@@ -220,6 +227,7 @@ def fixture_rows_for_date(day: str) -> List[Dict[str, Any]]:
     by_code = {code: lid for lid, code in COMPETITIONS.items()}
     rows: List[Dict[str, Any]] = []
     seen = set()
+    unmapped = 0
     for match in matches:
         code = ((match.get("competition") or {}).get("code") or "").upper()
         league_id = by_code.get(code)
@@ -228,6 +236,7 @@ def fixture_rows_for_date(day: str) -> List[Dict[str, Any]]:
         home = _find_team((match.get("homeTeam") or {}).get("name"), index)
         away = _find_team((match.get("awayTeam") or {}).get("name"), index)
         if not home or not away:
+            unmapped += 1
             continue
         fid = f"football:fd:{match.get('id')}"
         if fid in seen:
@@ -251,6 +260,8 @@ def fixture_rows_for_date(day: str) -> List[Dict[str, Any]]:
             "raw": {"football_data": {"id": match.get("id"), "competition": code}},
         })
     rows.sort(key=lambda r: (str(r.get("kickoff") or ""), str(r.get("league_id"))))
+    # سطر تشخيص في لوج البناء: كام ماتش جه من المزود وكام واحد اتطابق فرقه
+    print(f"FOOTBALL_DATA day={day} provider_matches={len(matches)} matched={len(rows)} unmapped={unmapped}")
     return rows
 
 
