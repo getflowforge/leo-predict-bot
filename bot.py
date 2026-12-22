@@ -803,7 +803,9 @@ def main() -> None:
     except Exception as exc:
         print("state import failed:", exc)
     assert_single_poller()
-    heartbeat.start(interval_seconds=60)
+    # نبضة كل ١٥ دقيقة بدل كل دقيقة: النبض بيكتب في الريبو وبيحاول تحديث النتايج،
+    # والكل دقيقة كان بيستهلك حد API-Football اليومي قبل ما بناء الصبح يشتغل.
+    heartbeat.start(interval_seconds=900)
     _prefetch_today()
     _start_auto_publisher()
     store.log("info", "بدء تشغيل البوت", "bot")
