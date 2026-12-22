@@ -1,46 +1,5 @@
 {
- "date": "2026-12-21",
- "updated_at": "2026-12-21T21:42:09.657332+00:00",
- "predictions": [
-  {
-   "fixture_id": "football:fd:564788",
-   "sport": "football",
-   "kickoff": "2026-12-21T20:00:00Z",
-   "league_name": "الدوري الإسباني",
-   "home_name": "Athletic Club",
-   "away_name": "Real Betis",
-   "home_id": "531",
-   "away_id": "543",
-   "p_home": 0.4715729663455299,
-   "p_draw": 0.2564058458759986,
-   "p_away": 0.2720211877784715,
-   "lambda_home": 1.655026266982243,
-   "lambda_away": 1.2071454461340378,
-   "pick": "home",
-   "pick_confidence": 0.4715729663455299,
-   "model_matches": 1140,
-   "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "published"
-  },
-  {
-   "fixture_id": "football:fd:560701",
-   "sport": "football",
-   "kickoff": "2026-12-21T20:00:00Z",
-   "league_name": "الدوري الإنجليزي الممتاز",
-   "home_name": "Chelsea",
-   "away_name": "Aston Villa",
-   "home_id": "49",
-   "away_id": "66",
-   "p_home": 0.4279870153962515,
-   "p_draw": 0.24936070562551493,
-   "p_away": 0.3226522789782336,
-   "lambda_home": 1.6739570195920963,
-   "lambda_away": 1.4302161195595144,
-   "pick": "home",
-   "pick_confidence": 0.4279870153962515,
-   "model_matches": 1140,
-   "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "published"
-  }
- ]
+ "date": "2026-12-22",
+ "updated_at": "2026-12-22T05:41:32.625158+00:00",
+ "predictions": []
 }
