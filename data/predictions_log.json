@@ -1,35 +1,49 @@
 {
- "updated_at": "2026-12-22T00:00:15.487242+00:00",
+ "ts": "2026-12-22T00:00:18.281544+00:00",
+ "accuracy": null,
  "graded": 0,
  "hits": 0,
- "accuracy": null,
  "pending": 2,
  "items": [
   {
+   "id": 1668,
    "fixture_id": "football:fd:564788",
-   "league": "الدوري الإسباني",
+   "sport": "football",
+   "league_name": "الدوري الإسباني",
    "home_name": "Athletic Club",
    "away_name": "Real Betis",
    "kickoff": "2026-12-21T20:00:00Z",
+   "p_home": 0.4715729663455299,
+   "p_draw": 0.2564058458759986,
+   "p_away": 0.2720211877784715,
    "pick": "home",
-   "actual": null,
-   "hit": null,
+   "pick_confidence": 0.4715729663455299,
+   "published_at": "2026-12-21T05:52:49.597647",
    "home_goals": null,
    "away_goals": null,
-   "status": "TIMED"
+   "status": "TIMED",
+   "actual": null,
+   "hit": null
   },
   {
+   "id": 1669,
    "fixture_id": "football:fd:560701",
-   "league": "الدوري الإنجليزي الممتاز",
+   "sport": "football",
+   "league_name": "الدوري الإنجليزي الممتاز",
    "home_name": "Chelsea",
    "away_name": "Aston Villa",
    "kickoff": "2026-12-21T20:00:00Z",
+   "p_home": 0.4279870153962515,
+   "p_draw": 0.24936070562551493,
+   "p_away": 0.3226522789782336,
    "pick": "home",
-   "actual": null,
-   "hit": null,
+   "pick_confidence": 0.4279870153962515,
+   "published_at": "2026-12-21T05:52:53.348384",
    "home_goals": null,
    "away_goals": null,
-   "status": "TIMED"
+   "status": "TIMED",
+   "actual": null,
+   "hit": null
   }
  ]
 }
