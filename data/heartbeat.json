@@ -1,10 +1,10 @@
 {
- "ts": "2026-12-23T10:22:05.538597+00:00",
+ "ts": "2026-12-23T10:37:10.109085+00:00",
  "started_at": "2026-12-23T09:51:49.022643+00:00",
- "uptime_minutes": 30.3,
- "updates_received": 0,
- "last_update_at": null,
- "last_update_text": null,
+ "uptime_minutes": 45.4,
+ "updates_received": 1,
+ "last_update_at": "2026-12-23T10:30:00.113317+00:00",
+ "last_update_text": "",
  "last_error": null,
  "fixtures": {
   "football": 6178
