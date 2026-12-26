@@ -1,6 +1,6 @@
 {
  "date": "2026-12-26",
- "updated_at": "2026-12-26T05:32:54.568076+00:00",
+ "updated_at": "2026-12-26T05:32:55.795226+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:560707",
@@ -100,7 +100,7 @@
    "pick_confidence": 0.6994923461259626,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "draft"
+   "status": "skipped"
   },
   {
    "fixture_id": "football:fd:560702",
