@@ -1,6 +1,6 @@
 {
  "date": "2026-12-26",
- "updated_at": "2026-12-26T05:32:55.795226+00:00",
+ "updated_at": "2026-12-26T10:17:53.693078+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:560707",
@@ -11,16 +11,16 @@
    "away_name": "Manchester City",
    "home_id": "34",
    "away_id": "50",
-   "p_home": 0.37958750667609065,
-   "p_draw": 0.23927584731817922,
-   "p_away": 0.38113664600573016,
-   "lambda_home": 1.6831122561251617,
-   "lambda_away": 1.6868242263595083,
+   "p_home": 0.379595849743582,
+   "p_draw": 0.23927988502863837,
+   "p_away": 0.3811242652277796,
+   "lambda_home": 1.6830897697077336,
+   "lambda_away": 1.6867520356440842,
    "pick": "away",
-   "pick_confidence": 0.38113664600573016,
+   "pick_confidence": 0.3811242652277796,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560709",
@@ -31,16 +31,16 @@
    "away_name": "Bournemouth",
    "home_id": "47",
    "away_id": "35",
-   "p_home": 0.39536006800371504,
-   "p_draw": 0.2456892198864913,
-   "p_away": 0.3589507121097937,
-   "lambda_home": 1.652293239071408,
-   "lambda_away": 1.5668208266202015,
+   "p_home": 0.3953606702692485,
+   "p_draw": 0.24569014295690964,
+   "p_away": 0.3589491867738419,
+   "lambda_home": 1.6522851863175079,
+   "lambda_away": 1.5668080269128903,
    "pick": "home",
-   "pick_confidence": 0.39536006800371504,
+   "pick_confidence": 0.3953606702692485,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560711",
@@ -51,16 +51,16 @@
    "away_name": "Brentford",
    "home_id": "57",
    "away_id": "55",
-   "p_home": 0.27990231760739515,
-   "p_draw": 0.24135469464499607,
-   "p_away": 0.47874298774760876,
-   "lambda_home": 1.3508997673985972,
-   "lambda_away": 1.8180778533092055,
+   "p_home": 0.279944008002033,
+   "p_draw": 0.24135981999166783,
+   "p_away": 0.47869617200629927,
+   "lambda_home": 1.3510160497210097,
+   "lambda_away": 1.8179842436482496,
    "pick": "away",
-   "pick_confidence": 0.47874298774760876,
+   "pick_confidence": 0.47869617200629927,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560708",
@@ -71,16 +71,16 @@
    "away_name": "Brighton",
    "home_id": "36",
    "away_id": "51",
-   "p_home": 0.38618534595680154,
-   "p_draw": 0.24491379385698447,
-   "p_away": 0.36890086018621393,
-   "lambda_home": 1.6403918704543996,
-   "lambda_away": 1.5997049963972334,
+   "p_home": 0.3861947563814695,
+   "p_draw": 0.24491511970728583,
+   "p_away": 0.3688901239112446,
+   "lambda_home": 1.6403994840683966,
+   "lambda_away": 1.5996653619759278,
    "pick": "home",
-   "pick_confidence": 0.38618534595680154,
+   "pick_confidence": 0.3861947563814695,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:562036",
@@ -100,7 +100,7 @@
    "pick_confidence": 0.6994923461259626,
    "model_matches": 6174,
    "data_note": "تقدير أقل ثقة — الدوري مالوش تاريخ كافي (نموذج مجمّع)",
-   "status": "skipped"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560702",
@@ -111,16 +111,16 @@
    "away_name": "Leeds",
    "home_id": "66",
    "away_id": "63",
-   "p_home": 0.4542703585564189,
-   "p_draw": 0.24157312799496108,
-   "p_away": 0.30415651344862,
-   "lambda_home": 1.791990099047246,
-   "lambda_away": 1.4375236036042964,
+   "p_home": 0.45425296309974655,
+   "p_draw": 0.24157635997329077,
+   "p_away": 0.3041706769269627,
+   "lambda_home": 1.7919337475033081,
+   "lambda_away": 1.4375442506179466,
    "pick": "home",
-   "pick_confidence": 0.4542703585564189,
+   "pick_confidence": 0.45425296309974655,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   }
  ]
 }
