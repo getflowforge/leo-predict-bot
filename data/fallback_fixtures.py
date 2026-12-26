@@ -172,13 +172,15 @@ def _find_team(name: str, index: Dict[str, Tuple[int, str, int]]) -> Optional[Tu
         if key in index:
             return index[key]
     # مطابقة بالكلمات: اسمنا لازم يكون جزء من اسم المزود، والأطول بيفوز، والتساوي = تخطي
-<<<<<<< HEAD
+    # مطابقة بالكلمات: اسمنا لازم يكون بداية اسم المزوّد (مش أي جزء منه)،
+    # والأطول بيفوز، والتساوي = تخطي. كده "Charlton Athletic" ما تتطابقش مع
+    # "Athletic" (اللي بقت من "Athletic Club" بعد شيل كلمة club).
     for key in candidates:
-        tokens = set(key.split())
+        tokens = key.split()
         scored = []
         for cand_key, value in index.items():
-            cand_tokens = set(cand_key.split())
-            if cand_tokens and cand_tokens <= tokens:
+            cand_tokens = cand_key.split()
+            if cand_tokens and tokens[:len(cand_tokens)] == cand_tokens:
                 scored.append((len(cand_tokens), cand_key, value))
         if not scored:
             continue
@@ -189,25 +191,7 @@ def _find_team(name: str, index: Dict[str, Tuple[int, str, int]]) -> Optional[Tu
             continue
         return winners[0][2]
     return None
-=======
-    tokens = key.split()
-    # المطابقة الجزئية مسموحة بس لو اسم الفريق عندنا هو بداية اسم المزوّد.
-    # كده "Charlton Athletic" ما تتطابقش مع "Athletic" (اللي بقت من "Athletic Club"
-    # بعد شيل كلمة club)، و"Brighton" تفضل تتطابق مع "Brighton & Hove Albion".
-    scored = []
-    for cand_key, value in index.items():
-        cand_tokens = cand_key.split()
-        if cand_tokens and tokens[:len(cand_tokens)] == cand_tokens:
-            scored.append((len(cand_tokens), cand_key, value))
-    if not scored:
-        return None
-    scored.sort(reverse=True, key=lambda x: x[0])
-    best = scored[0][0]
-    winners = [s for s in scored if s[0] == best]
-    if len(winners) > 1:
-        return None
-    return winners[0][2]
->>>>>>> 51c75fe4 (مصدر الماتشات: منع مطابقة غلط (Charlton Athletic → Athletic Club))
+
 
 
 def _headers() -> Dict[str, str]:
