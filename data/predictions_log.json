@@ -1,9 +1,9 @@
 {
- "ts": "2026-12-27T21:00:11.415460+00:00",
- "accuracy": null,
- "graded": 0,
- "hits": 0,
- "pending": 2,
+ "ts": "2026-12-27T21:14:05.861054+00:00",
+ "accuracy": 0.5,
+ "graded": 2,
+ "hits": 1,
+ "pending": 0,
  "items": [
   {
    "id": 9,
@@ -13,17 +13,17 @@
    "home_name": "Crystal Palace",
    "away_name": "Arsenal",
    "kickoff": "2026-12-27T19:00:00Z",
-   "p_home": 0.31279378546070213,
-   "p_draw": 0.2510649988653033,
-   "p_away": 0.43614121567399455,
+   "p_home": 0.31279943887174666,
+   "p_draw": 0.2510654844609568,
+   "p_away": 0.43613507666729656,
    "pick": "away",
-   "pick_confidence": 0.43614121567399455,
+   "pick_confidence": 0.43613507666729656,
    "published_at": "2026-12-27T05:37:24.128695",
-   "home_goals": null,
-   "away_goals": null,
-   "status": "TIMED",
-   "actual": null,
-   "hit": null
+   "home_goals": 1,
+   "away_goals": 1,
+   "status": "FINISHED",
+   "actual": "draw",
+   "hit": false
   },
   {
    "id": 8,
@@ -33,17 +33,17 @@
    "home_name": "Manchester United",
    "away_name": "Nottingham Forest",
    "kickoff": "2026-12-27T16:30:00Z",
-   "p_home": 0.37143981899329986,
-   "p_draw": 0.2611102869472387,
-   "p_away": 0.36744989405946143,
+   "p_home": 0.37144244450966224,
+   "p_draw": 0.2611095232333266,
+   "p_away": 0.36744803225701117,
    "pick": "home",
-   "pick_confidence": 0.37143981899329986,
+   "pick_confidence": 0.37144244450966224,
    "published_at": "2026-12-27T05:37:20.330979",
-   "home_goals": null,
-   "away_goals": null,
-   "status": "TIMED",
-   "actual": null,
-   "hit": null
+   "home_goals": 2,
+   "away_goals": 0,
+   "status": "FINISHED",
+   "actual": "home",
+   "hit": true
   }
  ]
 }
