@@ -595,3 +595,47 @@ def write_predictions_log(limit: int = 100) -> Dict[str, Any]:
     except Exception:
         pass
     return payload
+
+
+
+def prune_unmatched_fixtures(day: str, allowed_ids) -> int:
+    """يمسح توقعات/نشر لماتشات اليوم اللي مش في قائمة الماتشات المطابقة.
+
+    الحماية: لو القائمة فاضية بنرجع 0 من غير أي مسح (انقطاع مصدر ما يمسحش حاجة).
+    بيشتغل على اليوم اللي بيتبني بس، فسجل الدقة للأيام القديمة ما بيتلمسش.
+    """
+    ids = [str(i) for i in (allowed_ids or []) if i]
+    if not ids:
+        return 0
+    marks = ", ".join("?" for _ in ids)
+    with connect() as con:
+        stale = [r[0] for r in con.execute(
+            f"SELECT DISTINCT fixture_id FROM predictions WHERE kickoff LIKE ? AND fixture_id NOT IN ({marks})",
+            [day + "%"] + ids,
+        ).fetchall()]
+        if not stale:
+            return 0
+        smarks = ", ".join("?" for _ in stale)
+        removed = 0
+        for table in ("predictions", "published", "card_posts"):
+            try:
+                removed += con.execute(
+                    f"DELETE FROM {table} WHERE fixture_id IN ({smarks})", stale
+                ).rowcount or 0
+            except Exception as exc:
+                print("prune failed", table, exc)
+        # صفوف نشر/كروت لماتشات مش موجودة في توقعات اليوم خالص
+        try:
+            removed += con.execute(
+                "DELETE FROM published WHERE published_at LIKE ? AND fixture_id NOT IN "
+                "(SELECT fixture_id FROM predictions WHERE kickoff LIKE ?)",
+                [day + "%", day + "%"],
+            ).rowcount or 0
+            removed += con.execute(
+                "DELETE FROM card_posts WHERE day = ? AND fixture_id NOT IN "
+                "(SELECT fixture_id FROM predictions WHERE kickoff LIKE ?)",
+                [day, day + "%"],
+            ).rowcount or 0
+        except Exception as exc:
+            print("prune failed orphans", exc)
+    return removed

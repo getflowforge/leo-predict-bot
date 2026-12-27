@@ -60,6 +60,29 @@ def main() -> int:
     except Exception as exc:
         print("build_for_date failed:", exc)
 
+    # تنضيف تلقائي: أي صف لماتش مش في مطابقة المزوّد لنفس اليوم يتشال
+    # (اليوم + اليومين اللي فاتوا)، ولو المزوّد رجّع صفر بنتخطى اليوم بدل ما نمسح.
+    try:
+        from datetime import timedelta
+
+        from data import fallback_fixtures
+
+        base = datetime.strptime(day, "%Y-%m-%d")
+        for i in range(3):
+            d = (base - timedelta(days=i)).strftime("%Y-%m-%d")
+            try:
+                rows_d = fallback_fixtures.fixture_rows_for_date(d)
+            except Exception as exc:
+                print("PRUNE_SKIP", d, exc)
+                continue
+            allowed = {r.get("id") for r in rows_d if r.get("id")}
+            if not allowed:
+                print("PRUNE_SKIP", d, "provider_empty")
+                continue
+            print("PRUNE", d, "allowed", len(allowed), "removed", store.prune_unmatched_fixtures(d, allowed))
+    except Exception as exc:
+        print("PRUNE_FAILED", exc)
+
     # ماتشات مهمة من غير توقع → صف توقع بدون أرقام (كارت "بيانات غير كافية")
     have = {p.get("fixture_id") for p in store.predictions_by_status(None, limit=5000)}
     added = 0
