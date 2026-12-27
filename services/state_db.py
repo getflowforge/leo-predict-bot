@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 import sqlite3
 import tempfile
@@ -32,6 +33,67 @@ def _headers() -> dict:
     if TOKEN:
         h["Authorization"] = f"Bearer {TOKEN}"
     return h
+
+
+MATCHED_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "matched"
+)
+
+
+def matched_ids(day: str):
+    """معرّفات الماتشات المطابقة اللي اتكتبت وقت البناء لليوم ده (لو موجودة)."""
+    try:
+        with open(os.path.join(MATCHED_DIR, f"{day}.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+        return [str(i) for i in data.get("fixture_ids", []) if i]
+    except Exception:
+        return []
+
+
+def prune_con(con, days=None) -> int:
+    """يمسح أي صف لماتش مش في قائمة المطابقة لليوم نفسه.
+
+    بيشتغل على الأيام اللي عندها ملف مطابقة بس، فسجل الأيام القديمة ما بيتلمسش.
+    """
+    if days is None:
+        try:
+            days = sorted(f[:-5] for f in os.listdir(MATCHED_DIR) if f.endswith(".json"))[-7:]
+        except Exception:
+            days = []
+    removed = 0
+    for day in days:
+        ids = matched_ids(day)
+        if not ids:
+            continue
+        marks = ", ".join("?" for _ in ids)
+        try:
+            stale = [r[0] for r in con.execute(
+                f"SELECT DISTINCT fixture_id FROM predictions WHERE kickoff LIKE ? AND fixture_id NOT IN ({marks})",
+                [day + "%"] + ids,
+            ).fetchall()]
+        except Exception:
+            stale = []
+        for table, clause, params in (
+            ("predictions", f"fixture_id IN ({', '.join('?' for _ in stale)})", stale),
+            ("published", f"fixture_id IN ({', '.join('?' for _ in stale)})", stale),
+            ("card_posts", f"fixture_id IN ({', '.join('?' for _ in stale)})", stale),
+        ):
+            if not stale:
+                break
+            try:
+                removed += con.execute(f"DELETE FROM {table} WHERE {clause}", params).rowcount or 0
+            except Exception:
+                pass
+        for table, col in (("published", "published_at"), ("card_posts", "day")):
+            try:
+                removed += con.execute(
+                    f"DELETE FROM {table} WHERE {col} LIKE ? AND fixture_id NOT IN "
+                    f"(SELECT fixture_id FROM predictions WHERE kickoff LIKE ?)",
+                    [day + "%", day + "%"],
+                ).rowcount or 0
+            except Exception:
+                pass
+    return removed
 
 
 def export_state() -> Optional[bytes]:
@@ -58,6 +120,12 @@ def export_state() -> Optional[bytes]:
                 + ", ".join("?" for _ in cols) + ")",
                 [tuple(r) for r in rows],
             )
+        try:
+            removed = prune_con(dst)
+            if removed:
+                print("state prune removed", removed)
+        except Exception as exc:
+            print("state prune failed", exc)
         dst.commit()
         dst.close()
         src.close()
@@ -135,6 +203,10 @@ def import_state() -> int:
                         imported += 1
                     except Exception:
                         continue
+        try:
+            prune_con(store.connect())
+        except Exception:
+            pass
         src.close()
     except Exception:
         return imported

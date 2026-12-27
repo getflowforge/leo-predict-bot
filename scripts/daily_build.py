@@ -79,6 +79,16 @@ def main() -> int:
             if not allowed:
                 print("PRUNE_SKIP", d, "provider_empty")
                 continue
+            try:
+                import json as _json
+                import os as _os
+
+                mdir = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "data", "matched")
+                _os.makedirs(mdir, exist_ok=True)
+                with open(_os.path.join(mdir, d + ".json"), "w", encoding="utf-8") as fh:
+                    _json.dump({"day": d, "fixture_ids": sorted(allowed)}, fh, ensure_ascii=False, indent=1)
+            except Exception as exc:
+                print("MATCHED_WRITE_FAILED", d, exc)
             print("PRUNE", d, "allowed", len(allowed), "removed", store.prune_unmatched_fixtures(d, allowed))
     except Exception as exc:
         print("PRUNE_FAILED", exc)
