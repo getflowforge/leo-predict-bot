@@ -1,11 +1,11 @@
 {
- "ts": "2026-12-27T16:07:41.330287+00:00",
- "started_at": "2026-12-27T15:22:21.543750+00:00",
- "uptime_minutes": 45.3,
+ "ts": "2026-12-27T16:35:59.623779+00:00",
+ "started_at": "2026-12-27T16:20:54.863646+00:00",
+ "uptime_minutes": 15.1,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
- "last_error": "NetworkError: httpx.ReadError: ",
+ "last_error": null,
  "fixtures": {
   "football": 6180
  },
@@ -16,5 +16,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 4
+ "api_requests_today": 5
 }
