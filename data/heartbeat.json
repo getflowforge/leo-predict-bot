@@ -1,7 +1,7 @@
 {
- "ts": "2026-12-27T07:33:30.214463+00:00",
- "started_at": "2026-12-27T06:48:15.285547+00:00",
- "uptime_minutes": 45.2,
+ "ts": "2026-12-27T09:30:34.347054+00:00",
+ "started_at": "2026-12-27T09:30:26.509304+00:00",
+ "uptime_minutes": 0.1,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
@@ -11,10 +11,10 @@
  },
  "predictions": {
   "draft": 1,
-  "published": 8
+  "published": 7
  },
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 6
+ "api_requests_today": 3
 }
