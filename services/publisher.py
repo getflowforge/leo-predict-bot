@@ -49,7 +49,10 @@ def _kickoff_text(iso: Optional[str]) -> str:
             return "".join("٠١٢٣٤٥٦٧٨٩"[int(c)] for c in str(v).zfill(width))
 
         raw = str(iso)
-        dt = datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(config.TZ)
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:  # وقت من غير منطقة زمنية = UTC، مش توقيت الجهاز
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.astimezone(config.TZ)
         date_part = f"{_ar_num(dt.day)} {_AR_MONTHS[dt.month]} {_ar_num(dt.year, 4)}"
         if "T" not in raw:
             return date_part
@@ -473,7 +476,10 @@ def _clock(iso: Optional[str]) -> str:
     if not iso:
         return ""
     try:
-        dt = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(config.TZ)
+        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if dt.tzinfo is None:  # وقت من غير منطقة زمنية = UTC، مش توقيت الجهاز
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.astimezone(config.TZ)
         hh = "".join(_AR_DIGITS[int(c)] for c in f"{dt.hour:02d}")
         mm = "".join(_AR_DIGITS[int(c)] for c in f"{dt.minute:02d}")
         return f"{hh}:{mm}"

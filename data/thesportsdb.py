@@ -117,7 +117,12 @@ def fixture_rows_for_date(day: str) -> List[Dict[str, Any]]:
         if not home or not away:
             unmapped += 1
             continue
-        ts = ev.get("strTimestamp") or f"{day}T{ev.get('strTime') or '00:00:00'}"
+        # TheSportsDB بيرجّع التوقيت UTC من غير لاحقة منطقة زمنية — لازم نثبّتها،
+        # وإلا أي تحويل بعد كده هيفتكرها بتوقيت الجهاز اللي شغّال (UTC في Actions،
+        # القاهرة عندي) والكارت يطلع بساعة غلط.
+        ts = str(ev.get("strTimestamp") or f"{day}T{ev.get('strTime') or '00:00:00'}")
+        if not (ts.endswith("Z") or "+" in ts[10:]):
+            ts = ts + "Z"
         status = (ev.get("strStatus") or "NS").upper()
         rows.append({
             "id": f"football:tsdb:{eid}",
