@@ -1,35 +1,49 @@
 {
- "updated_at": "2026-12-28T00:09:29.090701+00:00",
+ "ts": "2026-12-28T00:09:32.041069+00:00",
+ "accuracy": 0.5,
  "graded": 2,
  "hits": 1,
- "accuracy": 0.5,
  "pending": 0,
  "items": [
   {
+   "id": 9,
    "fixture_id": "football:fd:560704",
-   "league": "الدوري الإنجليزي الممتاز",
+   "sport": "football",
+   "league_name": "الدوري الإنجليزي الممتاز",
    "home_name": "Crystal Palace",
    "away_name": "Arsenal",
    "kickoff": "2026-12-27T19:00:00Z",
+   "p_home": 0.31279943887174666,
+   "p_draw": 0.2510654844609568,
+   "p_away": 0.43613507666729656,
    "pick": "away",
-   "actual": "draw",
-   "hit": false,
+   "pick_confidence": 0.43613507666729656,
+   "published_at": "2026-12-27T05:37:24.128695",
    "home_goals": 1,
    "away_goals": 1,
-   "status": "FINISHED"
+   "status": "FINISHED",
+   "actual": "draw",
+   "hit": false
   },
   {
+   "id": 8,
    "fixture_id": "football:fd:560703",
-   "league": "الدوري الإنجليزي الممتاز",
+   "sport": "football",
+   "league_name": "الدوري الإنجليزي الممتاز",
    "home_name": "Manchester United",
    "away_name": "Nottingham Forest",
    "kickoff": "2026-12-27T16:30:00Z",
+   "p_home": 0.37144244450966224,
+   "p_draw": 0.2611095232333266,
+   "p_away": 0.36744803225701117,
    "pick": "home",
-   "actual": "home",
-   "hit": true,
+   "pick_confidence": 0.37144244450966224,
+   "published_at": "2026-12-27T05:37:20.330979",
    "home_goals": 2,
    "away_goals": 0,
-   "status": "FINISHED"
+   "status": "FINISHED",
+   "actual": "home",
+   "hit": true
   }
  ]
 }
