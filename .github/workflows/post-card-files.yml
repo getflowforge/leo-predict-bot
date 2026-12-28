@@ -1,0 +1,24 @@
+name: post card files
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "مسار مانيفست JSON في الريبو"
+        required: true
+        type: string
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          MANIFEST: ${{ inputs.manifest }}
+        run: python scripts/post_card_files.py
