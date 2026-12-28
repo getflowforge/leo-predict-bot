@@ -1,5 +1,46 @@
 {
  "date": "2026-12-28",
- "updated_at": "2026-12-28T05:53:35.853038+00:00",
- "predictions": []
+ "updated_at": "2026-12-28T07:40:38.237206+00:00",
+ "predictions": [
+  {
+   "fixture_id": "football:tsdb:2561199",
+   "sport": "football",
+   "kickoff": "2026-12-28T18:00:00",
+   "league_name": "الدوري المصري الممتاز",
+   "home_name": "Al Ahly",
+   "away_name": "Al Ittihad",
+   "home_id": "1577",
+   "away_id": "1572",
+   "p_home": 0.5613487926368121,
+   "p_draw": 0.2713717516442672,
+   "p_away": 0.1672794557189207,
+   "lambda_home": 1.6485100017173226,
+   "lambda_away": 0.8026241059128759,
+   "pick": "home",
+   "pick_confidence": 0.5613487926368121,
+   "model_matches": 836,
+   "data_note": "نموذج على 836 مباراة حقيقية",
+   "status": "draft"
+  },
+  {
+   "fixture_id": "football:tsdb:2561190",
+   "sport": "football",
+   "kickoff": "2026-12-28T15:00:00",
+   "league_name": "الدوري المصري الممتاز",
+   "home_name": "El Gouna FC",
+   "away_name": "Ghazl El Mehalla",
+   "home_id": "1574",
+   "away_id": "13819",
+   "p_home": 0.3927919162181948,
+   "p_draw": 0.3251233890313113,
+   "p_away": 0.28208469475049386,
+   "lambda_home": 1.1832468450807492,
+   "lambda_away": 0.9650259285568805,
+   "pick": "home",
+   "pick_confidence": 0.3927919162181948,
+   "model_matches": 836,
+   "data_note": "نموذج على 836 مباراة حقيقية",
+   "status": "draft"
+  }
+ ]
 }
