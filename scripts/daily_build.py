@@ -60,36 +60,34 @@ def main() -> int:
     except Exception as exc:
         print("build_for_date failed:", exc)
 
-    # تنضيف تلقائي: أي صف لماتش مش في مطابقة المزوّد لنفس اليوم يتشال
-    # (اليوم + اليومين اللي فاتوا)، ولو المزوّد رجّع صفر بنتخطى اليوم بدل ما نمسح.
+    # تنضيف تلقائي: أي صف في predictions/published/card_posts لماتش مش في
+    # مجموعة المطابقة بتاعة النهاردة بيتشال. القائمة بتتحفظ في data/matched/<day>.json
+    # وتصدير الحالة بيستخدمها كمان، فمفيش جوب يقدر يرجّع صف مش مطابق تاني.
     try:
+        import json as _json
+        import os as _os
+
+        from data import fixture_source as _fs
+
+        allowed = _fs.last_ids()
+        mdir = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "data", "matched")
+        _os.makedirs(mdir, exist_ok=True)
+        with open(_os.path.join(mdir, day + ".json"), "w", encoding="utf-8") as fh:
+            _json.dump({"day": day, "fixture_ids": sorted(allowed)}, fh, ensure_ascii=False, indent=1)
+        if allowed:
+            print("PRUNE", day, "allowed", len(allowed), "removed", store.prune_unmatched_fixtures(day, allowed))
+        else:
+            print("PRUNE_SKIP", day, "provider_empty")
+        # الأيام اللي فاتت: بنستخدم ملفات المطابقة المحفوظة سابقًا (لو موجودة)
         from datetime import timedelta
 
-        from data import fallback_fixtures
+        from services import state_db as _state
 
-        base = datetime.strptime(day, "%Y-%m-%d")
-        for i in range(3):
-            d = (base - timedelta(days=i)).strftime("%Y-%m-%d")
-            try:
-                rows_d = fallback_fixtures.fixture_rows_for_date(d)
-            except Exception as exc:
-                print("PRUNE_SKIP", d, exc)
-                continue
-            allowed = {r.get("id") for r in rows_d if r.get("id")}
-            if not allowed:
-                print("PRUNE_SKIP", d, "provider_empty")
-                continue
-            try:
-                import json as _json
-                import os as _os
-
-                mdir = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "data", "matched")
-                _os.makedirs(mdir, exist_ok=True)
-                with open(_os.path.join(mdir, d + ".json"), "w", encoding="utf-8") as fh:
-                    _json.dump({"day": d, "fixture_ids": sorted(allowed)}, fh, ensure_ascii=False, indent=1)
-            except Exception as exc:
-                print("MATCHED_WRITE_FAILED", d, exc)
-            print("PRUNE", d, "allowed", len(allowed), "removed", store.prune_unmatched_fixtures(d, allowed))
+        for i in (1, 2):
+            d = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=i)).strftime("%Y-%m-%d")
+            ids_prev = _state.matched_ids(d)
+            if ids_prev:
+                print("PRUNE", d, "allowed", len(ids_prev), "removed", store.prune_unmatched_fixtures(d, ids_prev))
     except Exception as exc:
         print("PRUNE_FAILED", exc)
 

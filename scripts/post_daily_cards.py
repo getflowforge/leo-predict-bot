@@ -83,7 +83,9 @@ def main() -> int:
              if str(p.get("kickoff") or "").startswith(DAY)
              and str(p.get("sport") or "") == "football"
              and publisher._has_enough_data(p)]
-    preds.sort(key=lambda p: (_kickoff_dt(p), p.get("league_name") or ""))
+    # الدوري المصري الأول (جمهور الجروب)، وبعده باقي الدوريات بترتيب الوقت
+    preds.sort(key=lambda p: (0 if "مصر" in str(p.get("league_name") or "") else 1,
+                              _kickoff_dt(p), p.get("league_name") or ""))
     print(f"DAY {DAY} candidates={len(preds)} dry_run={int(DRY_RUN)}")
 
     target = config.CHANNEL_ID

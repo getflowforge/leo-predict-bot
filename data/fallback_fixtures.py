@@ -194,6 +194,25 @@ def _find_team(name: str, index: Dict[str, Tuple[int, str, int]]) -> Optional[Tu
 
 
 
+def team_index() -> Dict[str, Tuple[int, str, int]]:
+    """فهرس الفرق (معرّف، اسم مخزّن، دوري) — متاح لمصادر تانية تستخدمه."""
+    return _team_index()
+
+
+def find_team(name: str, index: Dict[str, Tuple[int, str, int]],
+              extra_aliases: Optional[Dict[str, str]] = None) -> Optional[Tuple[int, str, int]]:
+    """مطابقة اسم فريق من مزوّد تاني، مع ألياس إضافية خاصة بالمصدر ده."""
+    if extra_aliases:
+        raw = str(name or "").strip().lower()
+        norm = _norm(raw)
+        alias = extra_aliases.get(raw) or extra_aliases.get(norm)
+        if alias:
+            hit = index.get(_norm(alias))
+            if hit:
+                return hit
+    return _find_team(name, index)
+
+
 def _headers() -> Dict[str, str]:
     key = str(getattr(config, "FOOTBALL_DATA_KEY", "") or "").strip()
     if not key:
@@ -201,22 +220,52 @@ def _headers() -> Dict[str, str]:
     return {"X-Auth-Token": key}
 
 
-def _matches_for_date(day: str) -> List[Dict[str, Any]]:
-    """ماتشات اليوم من football-data.org (نداء واحد لكل المسابقات) مع إعادة محاولة عند 429."""
+# استعلام لكل بطولة لوحدها: الباقة المجانية بترفض استعلام "كل الماتشات في يوم"
+# (بيرجع صفر)، والاستعلام لكل مسابقة هو اللي شغال.
+COMP_URL = "https://api.football-data.org/v4/competitions/{code}/matches"
+# الدوريات اللي عندنا لها تاريخ مخزّن + أبطال أوروبا (فرق من نفس الدوريات)
+FETCH_LEAGUES = [39, 140, 135, 78, 61, 2]
+GAP_SECONDS = 7  # الحد المجاني 10 طلبات/دقيقة
+
+
+def _matches_for_competition(code: str, day: str) -> List[Dict[str, Any]]:
     import time as _time
 
     last = ""
     for attempt in range(RETRIES + 1):
-        resp = requests.get(BASE_URL, params={"date": day}, headers=_headers(), timeout=TIMEOUT)
+        resp = requests.get(COMP_URL.format(code=code),
+                            params={"dateFrom": day, "dateTo": day},
+                            headers=_headers(), timeout=TIMEOUT)
         if resp.status_code == 200:
             return (resp.json() or {}).get("matches") or []
         if resp.status_code == 429:
             last = "تجاوز حد الطلبات (429)"
             if attempt < RETRIES:
-                _time.sleep(25 * (attempt + 1))
+                _time.sleep(20 * (attempt + 1))
                 continue
-        raise RuntimeError(f"football-data.org HTTP {resp.status_code}: {resp.text[:200]}")
-    raise RuntimeError(f"football-data.org: {last}")
+        raise RuntimeError(f"{code} HTTP {resp.status_code}: {resp.text[:160]}")
+    raise RuntimeError(f"{code}: {last}")
+
+
+def _matches_for_date(day: str) -> List[Dict[str, Any]]:
+    """ماتشات اليوم من football-data.org — نداء لكل بطولة على حدة."""
+    import time as _time
+
+    matches: List[Dict[str, Any]] = []
+    errors: List[str] = []
+    for i, league_id in enumerate(FETCH_LEAGUES):
+        code = COMPETITIONS.get(league_id)
+        if not code:
+            continue
+        try:
+            matches.extend(_matches_for_competition(code, day))
+        except Exception as exc:
+            errors.append(str(exc))
+        if i < len(FETCH_LEAGUES) - 1:
+            _time.sleep(GAP_SECONDS)
+    if not matches and errors:
+        raise RuntimeError("; ".join(errors)[:300])
+    return matches
 
 
 def fixture_rows_for_date(day: str) -> List[Dict[str, Any]]:

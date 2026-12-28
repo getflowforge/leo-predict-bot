@@ -29,6 +29,10 @@ API_FOOTBALL_HOST = _env("API_FOOTBALL_HOST", "https://v3.football.api-sports.io
 TENNIS_API_KEY = _env("TENNIS_API_KEY")
 # مصدر بديل للماتشات (football-data.org) — مجاني، بيشتغل بس لو API-Football رفض
 FOOTBALL_DATA_KEY = _env("FOOTBALL_DATA_KEY")
+# الدوري المصري: TheSportsDB (مجاني). المفتاح التجريبي العام "123" كافٍ للقراءة.
+THESPORTSDB_KEY = _env("THESPORTSDB_KEY", "123")
+# API-Football متوقف (حساب suspended) — مقفول من المسار افتراضيًا، وبيتفتح بالفلاج ده لو الحساب رجع
+USE_API_FOOTBALL = _env("USE_API_FOOTBALL", "0") == "1"
 TENNIS_API_HOST = _env("TENNIS_API_HOST", "https://api.tennisapi.dev/v1")
 
 # --- قاعدة البيانات ---

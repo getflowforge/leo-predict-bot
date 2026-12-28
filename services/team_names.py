@@ -48,6 +48,16 @@ AR_NAMES = {
     "future fc": "فيوتشر", "modern future": "مودرن فيوتشر", "enppi": "إنبي", "smouha": "سموحة",
     "el gouna": "الجونة", "national bank of egypt": "البنك الأهلي", "talaea el gaish": "طلائع الجيش",
     "pharco": "فاركو", "baladiyat el mahalla": "بلدية المحلة", "zfc": "زد",
+    # مصر — أسماء إضافية (الدوري المصري بقى مصدر أولوية)
+    "ghazl el mehalla": "غزل المحلة", "ghazl el mahalla": "غزل المحلة",
+    "baladiyyat al mehalla": "بلدية المحلة", "baladiyat al mahalla": "بلدية المحلة",
+    "el geish": "طلائع الجيش", "tala'ea el gaish": "طلائع الجيش", "tala ea el gaish": "طلائع الجيش",
+    "el mokawloon": "المقاولون العرب", "al mokawloon al arab": "المقاولون العرب",
+    "el mokawloon el arab": "المقاولون العرب", "mokawloon": "المقاولون العرب",
+    "haras el hodood": "حرس الحدود", "haras el hodoud": "حرس الحدود",
+    "el dakhleya": "الداخلية", "aswan sc": "أسوان", "aswan": "أسوان",
+    "masr": "مصر", "petrojet": "بتروجت", "coca-cola": "كوكاكولا",
+    "wadi degla": "وادي دجلة", "modern sport": "مودرن سبورت", "abou qir fertilizers": "أبو قير للأسمدة",
     # أوروبا/عالم
     "benfica": "بنفيكا", "porto": "بورتو", "sporting cp": "سبورتنج لشبونة", "ajax": "أياكس",
     "psv": "آيندهوفن", "feyenoord": "فينورد", "celtic": "سلتيك", "rangers": "رينجرز",
