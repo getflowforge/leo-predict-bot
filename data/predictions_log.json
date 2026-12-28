@@ -1,8 +1,49 @@
 {
- "ts": "2026-12-28T20:41:39.357054+00:00",
- "accuracy": null,
- "graded": 0,
- "hits": 0,
+ "ts": "2026-12-28T20:56:45.195215+00:00",
+ "accuracy": 0.5,
+ "graded": 2,
+ "hits": 1,
  "pending": 0,
- "items": []
+ "items": [
+  {
+   "id": 11,
+   "fixture_id": "football:tsdb:2561199",
+   "sport": "football",
+   "league_name": "الدوري المصري الممتاز",
+   "home_name": "Al Ahly",
+   "away_name": "Al Ittihad",
+   "kickoff": "2026-12-28T18:00:00Z",
+   "p_home": 0.7148803318433976,
+   "p_draw": 0.1941292517013053,
+   "p_away": 0.09099041645529712,
+   "pick": "home",
+   "pick_confidence": 0.7148803318433976,
+   "published_at": "2026-12-28T07:53:30.656271",
+   "home_goals": 3,
+   "away_goals": 0,
+   "status": "FT",
+   "actual": "home",
+   "hit": true
+  },
+  {
+   "id": 10,
+   "fixture_id": "football:tsdb:2561190",
+   "sport": "football",
+   "league_name": "الدوري المصري الممتاز",
+   "home_name": "El Gouna FC",
+   "away_name": "Ghazl El Mehalla",
+   "kickoff": "2026-12-28T15:00:00Z",
+   "p_home": 0.3228732065577685,
+   "p_draw": 0.34125820399161505,
+   "p_away": 0.33586858945061643,
+   "pick": "draw",
+   "pick_confidence": 0.34125820399161505,
+   "published_at": "2026-12-28T11:41:10.746807",
+   "home_goals": 0,
+   "away_goals": 1,
+   "status": "FT",
+   "actual": "away",
+   "hit": false
+  }
+ ]
 }
