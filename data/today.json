@@ -1,6 +1,6 @@
 {
  "date": "2026-12-28",
- "updated_at": "2026-12-28T19:42:01.949551+00:00",
+ "updated_at": "2026-12-28T20:42:15.854239+00:00",
  "predictions": [
   {
    "fixture_id": "football:tsdb:2561199",
@@ -11,15 +11,15 @@
    "away_name": "Al Ittihad",
    "home_id": "1577",
    "away_id": "1572",
-   "p_home": 0.5611606207261471,
-   "p_draw": 0.2714366333861764,
-   "p_away": 0.16740274588767637,
-   "lambda_home": 1.6480535377344958,
-   "lambda_away": 0.8029071121494857,
+   "p_home": 0.7148803318433976,
+   "p_draw": 0.1941292517013053,
+   "p_away": 0.09099041645529712,
+   "lambda_home": 2.168530660453836,
+   "lambda_away": 0.6556621043558309,
    "pick": "home",
-   "pick_confidence": 0.5611606207261471,
-   "model_matches": 836,
-   "data_note": "نموذج على 836 مباراة حقيقية",
+   "pick_confidence": 0.7148803318433976,
+   "model_matches": 838,
+   "data_note": "نموذج على 838 مباراة حقيقية",
    "status": "published"
   },
   {
@@ -31,15 +31,15 @@
    "away_name": "Ghazl El Mehalla",
    "home_id": "1574",
    "away_id": "13819",
-   "p_home": 0.39277128686186086,
-   "p_draw": 0.3251067982571475,
-   "p_away": 0.28212191488099164,
-   "lambda_home": 1.183309716081768,
-   "lambda_away": 0.9651935285807183,
-   "pick": "home",
-   "pick_confidence": 0.39277128686186086,
-   "model_matches": 836,
-   "data_note": "نموذج على 836 مباراة حقيقية",
+   "p_home": 0.3228732065577685,
+   "p_draw": 0.34125820399161505,
+   "p_away": 0.33586858945061643,
+   "lambda_home": 0.9440504900309212,
+   "lambda_away": 0.9684127190713611,
+   "pick": "draw",
+   "pick_confidence": 0.34125820399161505,
+   "model_matches": 838,
+   "data_note": "نموذج على 838 مباراة حقيقية",
    "status": "published"
   }
  ]
