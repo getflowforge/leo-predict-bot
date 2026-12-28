@@ -1,0 +1,29 @@
+name: post group video
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_path:
+        description: "مسار الفيديو في الريبو"
+        required: true
+        type: string
+      caption:
+        description: "الكابشن"
+        required: false
+        type: string
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          VIDEO_PATH: ${{ inputs.video_path }}
+          VIDEO_CAPTION: ${{ inputs.caption }}
+        run: python scripts/post_group_video.py
