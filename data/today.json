@@ -1,6 +1,6 @@
 {
  "date": "2026-12-29",
- "updated_at": "2026-12-29T06:19:09.229584+00:00",
+ "updated_at": "2026-12-29T06:27:46.054936+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:560720",
@@ -11,16 +11,16 @@
    "away_name": "Manchester City",
    "home_id": "45",
    "away_id": "50",
-   "p_home": 0.29039051662266674,
-   "p_draw": 0.2584858946389164,
-   "p_away": 0.4511235887384168,
-   "lambda_home": 1.2554973995832477,
-   "lambda_away": 1.6157313417212573,
+   "p_home": 0.290391600470177,
+   "p_draw": 0.2584859283859954,
+   "p_away": 0.4511224711438277,
+   "lambda_home": 1.2555007377442642,
+   "lambda_away": 1.6157297944288316,
    "pick": "away",
-   "pick_confidence": 0.4511235887384168,
+   "pick_confidence": 0.4511224711438277,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560719",
@@ -31,16 +31,16 @@
    "away_name": "Brighton",
    "home_id": "47",
    "away_id": "51",
-   "p_home": 0.3917719446273021,
-   "p_draw": 0.2346977543175272,
-   "p_away": 0.3735303010551707,
-   "lambda_home": 1.7616213052694654,
-   "lambda_away": 1.7172699250453953,
+   "p_home": 0.39177209454569306,
+   "p_draw": 0.2346978772833871,
+   "p_away": 0.3735300281709199,
+   "lambda_home": 1.7616202615487748,
+   "lambda_away": 1.7172678712480494,
    "pick": "home",
-   "pick_confidence": 0.3917719446273021,
+   "pick_confidence": 0.39177209454569306,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:tsdb:2561198",
@@ -51,16 +51,16 @@
    "away_name": "Ceramica Cleopatra",
    "home_id": "1039",
    "away_id": "14651",
-   "p_home": 0.3073930518382956,
-   "p_draw": 0.3099087339058184,
-   "p_away": 0.38269821425588596,
-   "lambda_home": 1.1018411674445145,
-   "lambda_away": 1.2560678914915437,
+   "p_home": 0.30739390225947266,
+   "p_draw": 0.30990880373960816,
+   "p_away": 0.3826972940009192,
+   "lambda_home": 1.1018428945632177,
+   "lambda_away": 1.2560659792563582,
    "pick": "away",
-   "pick_confidence": 0.38269821425588596,
+   "pick_confidence": 0.3826972940009192,
    "model_matches": 836,
    "data_note": "نموذج على 836 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   }
  ]
 }
