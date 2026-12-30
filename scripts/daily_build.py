@@ -72,8 +72,18 @@ def main() -> int:
         allowed = _fs.last_ids()
         mdir = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "data", "matched")
         _os.makedirs(mdir, exist_ok=True)
+        payload = _json.dumps({"day": day, "fixture_ids": sorted(allowed)}, ensure_ascii=False, indent=1)
         with open(_os.path.join(mdir, day + ".json"), "w", encoding="utf-8") as fh:
-            _json.dump({"day": day, "fixture_ids": sorted(allowed)}, fh, ensure_ascii=False, indent=1)
+            fh.write(payload)
+        # الملف لازم يكون في الريبو: تصدير الحالة بيقرأه عشان ينضّف أي يوم ليه ملف
+        try:
+            from services import repo_state as _repo
+
+            print("MATCHED_COMMIT", day, _repo.put_binary(
+                f"data/matched/{day}.json", payload.encode("utf-8"),
+                f"matched set {day}"))
+        except Exception as exc:
+            print("MATCHED_COMMIT_FAILED", day, exc)
         if allowed:
             print("PRUNE", day, "allowed", len(allowed), "removed", store.prune_unmatched_fixtures(day, allowed))
         else:
