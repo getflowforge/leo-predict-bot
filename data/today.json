@@ -1,6 +1,6 @@
 {
  "date": "2026-12-30",
- "updated_at": "2026-12-30T05:46:25.170432+00:00",
+ "updated_at": "2026-12-30T06:56:17.717610+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:560714",
@@ -11,16 +11,16 @@
    "away_name": "Liverpool",
    "home_id": "66",
    "away_id": "40",
-   "p_home": 0.33499988130366626,
-   "p_draw": 0.23709783878468066,
-   "p_away": 0.4279022799116531,
-   "lambda_home": 1.581861054057792,
-   "lambda_away": 1.8053902911183224,
+   "p_home": 0.33500529381106714,
+   "p_draw": 0.23709925428563364,
+   "p_away": 0.4278954519032992,
+   "lambda_home": 1.5818638889720291,
+   "lambda_away": 1.8053628279076337,
    "pick": "away",
-   "pick_confidence": 0.4279022799116531,
+   "pick_confidence": 0.4278954519032992,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560718",
@@ -31,16 +31,16 @@
    "away_name": "Chelsea",
    "home_id": "57",
    "away_id": "49",
-   "p_home": 0.262431217770633,
-   "p_draw": 0.2435799918080295,
-   "p_away": 0.4939887904213375,
-   "lambda_home": 1.2649816765396746,
-   "lambda_away": 1.8026807250937458,
+   "p_home": 0.2624419146672841,
+   "p_draw": 0.24358138530771675,
+   "p_away": 0.4939767000249991,
+   "lambda_home": 1.265013502987514,
+   "lambda_away": 1.8026592600392362,
    "pick": "away",
-   "pick_confidence": 0.4939887904213375,
+   "pick_confidence": 0.4939767000249991,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560712",
@@ -51,16 +51,16 @@
    "away_name": "Arsenal",
    "home_id": "36",
    "away_id": "42",
-   "p_home": 0.2992730674922488,
-   "p_draw": 0.2487094799102031,
-   "p_away": 0.4520174525975482,
-   "lambda_home": 1.3601010942832132,
-   "lambda_away": 1.7128258806980103,
+   "p_home": 0.2992805751185349,
+   "p_draw": 0.24871036218081313,
+   "p_away": 0.45200906270065194,
+   "lambda_home": 1.3601193876020408,
+   "lambda_away": 1.712807083185636,
    "pick": "away",
-   "pick_confidence": 0.4520174525975482,
+   "pick_confidence": 0.45200906270065194,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560715",
@@ -71,16 +71,16 @@
    "away_name": "Nottingham Forest",
    "home_id": "34",
    "away_id": "65",
-   "p_home": 0.4774126213576434,
-   "p_draw": 0.2381713683389463,
-   "p_away": 0.28441601030341024,
-   "lambda_home": 1.8536636470404728,
-   "lambda_away": 1.3952792979299604,
+   "p_home": 0.47740732509445394,
+   "p_draw": 0.2381725380970739,
+   "p_away": 0.2844201368084721,
+   "lambda_home": 1.853645732415661,
+   "lambda_away": 1.3952849051856577,
    "pick": "home",
-   "pick_confidence": 0.4774126213576434,
+   "pick_confidence": 0.47740732509445394,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   },
   {
    "fixture_id": "football:fd:560721",
@@ -91,16 +91,16 @@
    "away_name": "Bournemouth",
    "home_id": "52",
    "away_id": "35",
-   "p_home": 0.40429964485388675,
-   "p_draw": 0.2562688901905701,
-   "p_away": 0.3394314649555433,
-   "lambda_home": 1.5680349474203,
-   "lambda_away": 1.4206719604360276,
+   "p_home": 0.40429998972119047,
+   "p_draw": 0.2562684026366067,
+   "p_away": 0.3394316076422028,
+   "lambda_home": 1.5680400331638606,
+   "lambda_away": 1.420676376430735,
    "pick": "home",
-   "pick_confidence": 0.40429964485388675,
+   "pick_confidence": 0.40429998972119047,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   }
  ]
 }
