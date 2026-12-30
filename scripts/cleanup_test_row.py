@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 
-from data import store
-from services import state_db
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from data import store  # noqa: E402
+from services import state_db  # noqa: E402
 
 TABLES = ("predictions", "published", "card_posts")
 
