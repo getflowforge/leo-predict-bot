@@ -1,13 +1,13 @@
 {
- "ts": "2026-12-30T01:49:07.230662+00:00",
- "started_at": "2026-12-30T01:03:51.489618+00:00",
- "uptime_minutes": 45.3,
+ "ts": "2026-12-30T02:03:44.216415+00:00",
+ "started_at": "2026-12-30T02:03:42.932403+00:00",
+ "uptime_minutes": 0.0,
  "updates_received": 0,
  "last_update_at": null,
  "last_update_text": null,
  "last_error": null,
  "fixtures": {
-  "football": 6186
+  "football": 6178
  },
  "predictions": {
   "draft": 6,
@@ -17,5 +17,5 @@
  "publish_enabled": "0",
  "auto_publish_enabled": "0",
  "sport_filter": "both",
- "api_requests_today": 0
+ "api_requests_today": 2
 }
