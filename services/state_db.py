@@ -61,6 +61,11 @@ def prune_con(con, days=None) -> int:
         except Exception:
             days = []
     removed = 0
+    for table in ("predictions", "published", "card_posts"):
+        try:
+            removed += con.execute(f"DELETE FROM {table} WHERE fixture_id LIKE 'test:%'").rowcount or 0
+        except Exception:
+            pass
     for day in days:
         ids = matched_ids(day)
         if not ids:
@@ -109,6 +114,9 @@ def export_state() -> Optional[bytes]:
                 rows = src.execute(f"SELECT * FROM {table}").fetchall()
             except Exception:
                 continue
+            # صفوف الاختبار (fixture_id بيبدأ بـtest:) بتتكتب محليًا وقت تشغيل
+            # الاختبارات — عمرها ما تطلع في snapshot متسجل في الريبو.
+            rows = [r for r in rows if not str(r["fixture_id"] if "fixture_id" in r.keys() else "").startswith("test:")]
             if not rows:
                 continue
             cols = rows[0].keys()
