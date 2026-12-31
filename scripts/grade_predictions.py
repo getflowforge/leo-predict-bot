@@ -99,6 +99,15 @@ def main() -> int:
             home, away = score
             actual = "home" if home > away else ("away" if away > home else "draw")
             hit = 1 if str(p.get("pick")) == actual else 0
+            # تصحيح لصف اتقيّم قبل كده بغير نتيجة المزوّد الرسمية → يتسجل في اللوج
+            old_actual, old_hit = p.get("actual"), p.get("hit")
+            if old_actual is not None and (str(old_actual) != actual or old_hit != hit):
+                msg = (f"تصحيح تقييم {fid}: {p.get('home_name')} x {p.get('away_name')} "
+                       f"كان {old_actual}/{old_hit} بقى {actual}/{hit} (النتيجة {home}-{away})")
+                store.log("warn", msg, "grading")
+                print("CORRECTED " + json.dumps({"fixture": fid, "old": [old_actual, old_hit],
+                                                 "new": [actual, hit], "score": f"{home}-{away}"},
+                                                ensure_ascii=False))
             con.execute(
                 "UPDATE predictions SET actual=?, hit=?, resolved_at=?, status='resolved' WHERE id=?",
                 (actual, hit, now.isoformat(), p["id"]),
