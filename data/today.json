@@ -1,5 +1,26 @@
 {
- "date": "2026-12-31",
- "updated_at": "2026-12-31T17:39:51.497595+00:00",
- "predictions": []
+ "date": "2027-01-01",
+ "updated_at": "2026-12-31T22:06:01.068194+00:00",
+ "predictions": [
+  {
+   "fixture_id": "football:fd:560724",
+   "sport": "football",
+   "kickoff": "2027-01-01T20:00:00Z",
+   "league_name": "الدوري الإنجليزي الممتاز",
+   "home_name": "Leeds",
+   "away_name": "Everton",
+   "home_id": "63",
+   "away_id": "45",
+   "p_home": 0.4089323529686189,
+   "p_draw": 0.26268728916204076,
+   "p_away": 0.3283803578693403,
+   "lambda_home": 1.519064224876597,
+   "lambda_away": 1.3395852594034292,
+   "pick": "home",
+   "pick_confidence": 0.4089323529686189,
+   "model_matches": 1140,
+   "data_note": "نموذج على 1140 مباراة حقيقية",
+   "status": "draft"
+  }
+ ]
 }
