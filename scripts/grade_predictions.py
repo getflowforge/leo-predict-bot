@@ -70,8 +70,12 @@ def main() -> int:
     store.init_db()
     print("STATE_IMPORT", state_db.import_state())
     now = datetime.now(timezone.utc)
-    pending = [p for p in store.predictions_by_status("published", limit=3000)
-               if str(p.get("kickoff") or "")[:10] <= (now - timedelta(hours=3)).strftime("%Y-%m-%d")]
+    # بنراجع كل التوقعات اللي وقتها فات (مش المنشورة بس): لو نتيجة اتسجلت غلط
+    # قبل كده من مصدر تاني، بنصححها من نتيجة المزوّد الرسمية.
+    all_preds = store.predictions_by_status(None, limit=5000)
+    cutoff = (now - timedelta(hours=3)).strftime("%Y-%m-%d")
+    pending = [p for p in all_preds if str(p.get("kickoff") or "")[:10] <= cutoff
+               and str(p.get("sport") or "football") == "football"]
     print("PENDING", len(pending))
     if not pending:
         return 0
