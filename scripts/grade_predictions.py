@@ -20,6 +20,7 @@ from services import state_db  # noqa: E402
 import requests  # noqa: E402
 
 PL_URL = "https://api.football-data.org/v4/competitions/PL/matches"
+CORRECTIONS_PATH = "data/grading_corrections.json"
 TSDB_ROUND = "https://www.thesportsdb.com/api/v1/json/{key}/eventsround.php?id=4829&r={rnd}&s={season}"
 
 
@@ -66,6 +67,33 @@ def _tsdb_results() -> dict:
     return out
 
 
+def _append_corrections(entries: list) -> None:
+    """سجل تصحيحات دائم في الريبو (data/grading_corrections.json)."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), CORRECTIONS_PATH)
+    existing = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            existing = json.load(fh)
+    except Exception:
+        existing = []
+    if not isinstance(existing, list):
+        existing = []
+    existing.extend(entries)
+    payload = json.dumps(existing, ensure_ascii=False, indent=1)
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+    except Exception as exc:
+        print("CORRECTIONS_WRITE_FAILED", exc)
+    try:
+        from services import repo_state
+
+        print("CORRECTIONS_COMMIT", repo_state.put_binary(
+            CORRECTIONS_PATH, payload.encode("utf-8"), "grading corrections"))
+    except Exception as exc:
+        print("CORRECTIONS_COMMIT_FAILED", exc)
+
+
 def main() -> int:
     store.init_db()
     print("STATE_IMPORT", state_db.import_state())
@@ -90,6 +118,7 @@ def main() -> int:
     print("RESULTS", len(results))
 
     graded = 0
+    corrections = []
     with store.connect() as con:
         for p in pending:
             fid = str(p.get("fixture_id") or "")
@@ -105,9 +134,13 @@ def main() -> int:
                 msg = (f"تصحيح تقييم {fid}: {p.get('home_name')} x {p.get('away_name')} "
                        f"كان {old_actual}/{old_hit} بقى {actual}/{hit} (النتيجة {home}-{away})")
                 store.log("warn", msg, "grading")
-                print("CORRECTED " + json.dumps({"fixture": fid, "old": [old_actual, old_hit],
-                                                 "new": [actual, hit], "score": f"{home}-{away}"},
-                                                ensure_ascii=False))
+                entry = {"at": now.isoformat(), "fixture": fid,
+                         "match": f"{p.get('home_name')} x {p.get('away_name')}",
+                         "kickoff": p.get("kickoff"), "pick": p.get("pick"),
+                         "score": f"{home}-{away}", "old": [old_actual, old_hit],
+                         "new": [actual, hit]}
+                corrections.append(entry)
+                print("CORRECTED " + json.dumps(entry, ensure_ascii=False))
             con.execute(
                 "UPDATE predictions SET actual=?, hit=?, resolved_at=?, status='resolved' WHERE id=?",
                 (actual, hit, now.isoformat(), p["id"]),
@@ -116,6 +149,8 @@ def main() -> int:
             print("GRADED " + json.dumps({"fixture": fid, "pick": p.get("pick"), "actual": actual,
                                           "score": f"{home}-{away}", "hit": hit}, ensure_ascii=False))
     print("GRADED_TOTAL", graded)
+    if corrections:
+        _append_corrections(corrections)
     if graded:
         print("COMMIT", state_db.commit_state("grade predictions"))
     return 0
