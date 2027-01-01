@@ -15,5 +15,37 @@
    1
   ],
   "note": "كان متسجل تعادل من مصدر نتايج قديم؛ اتصحح من نتيجة football-data الرسمية"
+ },
+ {
+  "at": "2027-01-01T06:44:34.229047+00:00",
+  "fixture": "football:fd:560712",
+  "match": "Fulham x Arsenal",
+  "kickoff": "2026-12-30T19:30:00Z",
+  "pick": "away",
+  "score": "1-2",
+  "old": [
+   "draw",
+   0
+  ],
+  "new": [
+   "away",
+   1
+  ]
+ },
+ {
+  "at": "2027-01-01T06:44:34.229047+00:00",
+  "fixture": "football:fd:560721",
+  "match": "Crystal Palace x Bournemouth",
+  "kickoff": "2026-12-30T19:30:00Z",
+  "pick": "home",
+  "score": "0-2",
+  "old": [
+   "draw",
+   0
+  ],
+  "new": [
+   "away",
+   0
+  ]
  }
 ]
