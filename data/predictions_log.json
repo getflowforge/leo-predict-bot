@@ -1,8 +1,29 @@
 {
- "ts": "2027-01-01T12:46:20.076920+00:00",
+ "ts": "2027-01-01T13:01:24.724069+00:00",
  "accuracy": null,
  "graded": 0,
  "hits": 0,
- "pending": 0,
- "items": []
+ "pending": 1,
+ "items": [
+  {
+   "id": 30,
+   "fixture_id": "football:fd:560724",
+   "sport": "football",
+   "league_name": "الدوري الإنجليزي الممتاز",
+   "home_name": "Leeds",
+   "away_name": "Everton",
+   "kickoff": "2027-01-01T20:00:00Z",
+   "p_home": 0.408933552615626,
+   "p_draw": 0.26267249983398633,
+   "p_away": 0.3283939475503878,
+   "pick": "home",
+   "pick_confidence": 0.408933552615626,
+   "published_at": "2027-01-01T05:51:29.000710",
+   "home_goals": null,
+   "away_goals": null,
+   "status": "TIMED",
+   "actual": null,
+   "hit": null
+  }
+ ]
 }
