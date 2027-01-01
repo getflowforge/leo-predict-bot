@@ -146,6 +146,63 @@ def export_state() -> Optional[bytes]:
             pass
 
 
+
+def _merge_graded(local_bytes: bytes, remote_bytes: Optional[bytes]) -> bytes:
+    """ما ينزّلش صف متقيّم لحالة غير متقيّمة.
+
+    جوبات قديمة (شغالة على نسخة في الذاكرة) بترفع snapshot بعد التقييم فبترجّع
+    الصفوف لـ"published" من غير نتيجة. هنا بنقرا النسخة اللي على الريبو، وأي صف
+    عنده نتيجة هناك بنسيبها زي ما هي في النسخة الجديدة.
+    """
+    if not remote_bytes or not local_bytes:
+        return local_bytes
+    lt = rt = None
+    try:
+        lt = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        lt.write(local_bytes)
+        lt.close()
+        rt = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        rt.write(remote_bytes)
+        rt.close()
+        remote = sqlite3.connect(rt.name)
+        remote.row_factory = sqlite3.Row
+        try:
+            remote_rows = {r["fixture_id"]: r for r in remote.execute("SELECT * FROM predictions")}
+        except Exception:
+            remote_rows = {}
+        remote.close()
+
+        con = sqlite3.connect(lt.name)
+        con.row_factory = sqlite3.Row
+        kept = 0
+        for row in con.execute("SELECT * FROM predictions").fetchall():
+            old = remote_rows.get(row["fixture_id"])
+            if old is None:
+                continue
+            if old["actual"] not in (None, "") and row["actual"] in (None, ""):
+                con.execute(
+                    "UPDATE predictions SET actual=?, hit=?, resolved_at=?, status=? WHERE id=?",
+                    (old["actual"], old["hit"], old["resolved_at"], old["status"], row["id"]),
+                )
+                kept += 1
+        con.commit()
+        con.close()
+        if kept:
+            print("state merge kept graded rows:", kept)
+        with open(lt.name, "rb") as fh:
+            return fh.read()
+    except Exception as exc:
+        print("state merge failed:", exc)
+        return local_bytes
+    finally:
+        for tmp in (lt, rt):
+            try:
+                if tmp:
+                    os.unlink(tmp.name)
+            except Exception:
+                pass
+
+
 def commit_state(message: str = "state snapshot") -> bool:
     """يرفع الحالة للريبو عبر GitHub API."""
     data = export_state()
@@ -153,12 +210,17 @@ def commit_state(message: str = "state snapshot") -> bool:
         return False
     url = f"https://api.github.com/repos/{REPO}/contents/{PATH_IN_REPO}"
     sha = None
+    remote_raw = None
     try:
         r = requests.get(url, headers=_headers(), timeout=20)
         if r.status_code == 200:
-            sha = r.json().get("sha")
+            payload = r.json()
+            sha = payload.get("sha")
+            if payload.get("content"):
+                remote_raw = base64.b64decode(payload["content"])
     except Exception:
         pass
+    data = _merge_graded(data, remote_raw)
     body = {
         "message": message,
         "content": base64.b64encode(data).decode(),
