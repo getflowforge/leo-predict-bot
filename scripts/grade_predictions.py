@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -119,7 +120,12 @@ def main() -> int:
 
     graded = 0
     corrections = []
-    with store.connect() as con:
+    # اتصال مستقل بـbusy_timeout: الجوب اليومي كان بيقع بـ"database is locked"
+    import sqlite3
+
+    con = sqlite3.connect(config.DATABASE_PATH, timeout=60, isolation_level=None)
+    try:
+        con.execute("PRAGMA busy_timeout = 60000")
         for p in pending:
             fid = str(p.get("fixture_id") or "")
             score = results.get(fid)
@@ -141,13 +147,22 @@ def main() -> int:
                          "new": [actual, hit]}
                 corrections.append(entry)
                 print("CORRECTED " + json.dumps(entry, ensure_ascii=False))
-            con.execute(
-                "UPDATE predictions SET actual=?, hit=?, resolved_at=?, status='resolved' WHERE id=?",
-                (actual, hit, now.isoformat(), p["id"]),
-            )
+            for attempt in range(3):
+                try:
+                    con.execute(
+                        "UPDATE predictions SET actual=?, hit=?, resolved_at=?, status='resolved' WHERE id=?",
+                        (actual, hit, now.isoformat(), p["id"]),
+                    )
+                    break
+                except sqlite3.OperationalError as exc:
+                    if "locked" not in str(exc).lower() or attempt == 2:
+                        raise
+                    time.sleep(2)
             graded += 1
             print("GRADED " + json.dumps({"fixture": fid, "pick": p.get("pick"), "actual": actual,
                                           "score": f"{home}-{away}", "hit": hit}, ensure_ascii=False))
+    finally:
+        con.close()
     print("GRADED_TOTAL", graded)
     if corrections:
         _append_corrections(corrections)
