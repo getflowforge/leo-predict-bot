@@ -1,6 +1,6 @@
 {
  "date": "2027-01-01",
- "updated_at": "2027-01-01T05:50:55.983819+00:00",
+ "updated_at": "2027-01-01T05:54:39.083808+00:00",
  "predictions": [
   {
    "fixture_id": "football:fd:560724",
@@ -11,16 +11,16 @@
    "away_name": "Everton",
    "home_id": "63",
    "away_id": "45",
-   "p_home": 0.40893298905577646,
-   "p_draw": 0.2626794851588951,
-   "p_away": 0.3283875257853284,
-   "lambda_home": 1.5191326786290185,
-   "lambda_away": 1.339664191641665,
+   "p_home": 0.40893299418222556,
+   "p_draw": 0.26267942192077687,
+   "p_away": 0.3283875838969976,
+   "lambda_home": 1.5191332333042258,
+   "lambda_away": 1.33966483135294,
    "pick": "home",
-   "pick_confidence": 0.40893298905577646,
+   "pick_confidence": 0.40893299418222556,
    "model_matches": 1140,
    "data_note": "نموذج على 1140 مباراة حقيقية",
-   "status": "draft"
+   "status": "published"
   }
  ]
 }
